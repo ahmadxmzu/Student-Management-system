@@ -1,0 +1,33 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Local runtime files
+*.log
+*.pid
+*.cache
+/uploads/
+/storage/
+/tmp/
+/temp/
+
+# Database exports and backups. Keep the reviewed schema and migrations tracked.
+*.sql
+!/database/schema.sql
+!/database/migrations/*.sql
+*.dump
+*.bak
+*.backup
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Separate coursework folder, not part of the academic monitoring application
+/Lab4b/

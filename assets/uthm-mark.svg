@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-labelledby="title">
+  <title id="title">UTHM academic mark</title>
+  <rect x="2" y="2" width="68" height="68" rx="10" fill="#a33d43"/>
+  <path d="M15 19v27c0 9 7 15 21 15s21-6 21-15V19H45v27c0 4-3 7-9 7s-9-3-9-7V19H15Z" fill="#fbf2e6"/>
+  <path d="M12 14h48M18 10h36" stroke="#fbf2e6" stroke-width="2" stroke-linecap="square"/>
+</svg>

@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS intervention_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  advisor_user_id INT NULL,
+  contact_status ENUM('Not contacted', 'Attempted', 'Reached') NOT NULL DEFAULT 'Not contacted',
+  contact_date DATE NULL,
+  discussion_status ENUM('Not discussed', 'Discussed') NOT NULL DEFAULT 'Not discussed',
+  problems_discussed TEXT NULL,
+  intervention_status ENUM('Not made', 'Planned', 'Made') NOT NULL DEFAULT 'Not made',
+  intervention_details TEXT NULL,
+  follow_up_date DATE NULL,
+  follow_up_status ENUM('Pending', 'Completed', 'Not required') NOT NULL DEFAULT 'Pending',
+  case_status ENUM('Open', 'Monitoring', 'Resolved') NOT NULL DEFAULT 'Open',
+  notes TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_intervention_student_latest (student_id, id),
+  INDEX idx_intervention_follow_up (case_status, follow_up_date),
+  CONSTRAINT fk_intervention_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  CONSTRAINT fk_intervention_advisor FOREIGN KEY (advisor_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
