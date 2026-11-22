@@ -25,7 +25,7 @@ This document maps the proposal and Chapter 3 methodology requirements to the im
 | Role | Implemented Capabilities |
 | --- | --- |
 | Admin | Login/logout, manage users, students, semester records and courses; configure risk thresholds; view the system-wide early-review queue and intervention reports; save dated risk-assessment snapshots |
-| Academic Advisor | Login/logout, view assigned students and their records, view assigned-cohort analytics, monitor risk radar, record interventions, generate/print reports |
+| Academic Advisor | Login/logout, view assigned students and their records, view assigned-cohort analytics, monitor risk radar, record interventions, receive in-app due/overdue/unscheduled follow-up reminders, start a preselected intervention from flagged students and risk details, generate/print reports |
 | Student | Login/logout, view own dashboard, academic journey, transcript, GPA trend, and risk status only |
 
 ## Core Modules
@@ -69,6 +69,8 @@ Failure frequency and GPA variability are additional early-review triggers. They
 The Chapter 4 report should be revised to describe this matrix, the coefficient-of-variation calculation, configurable cutoffs, F-grade derivation, and the separation between risk category and early-review flags. The report's “risk statuses are updated in the database” postcondition is implemented through the Admin-triggered assessment snapshot action. These are implementation decisions and defaults; the report must be updated to match them before submission.
 
 Advisor intervention tracking is advisor-entered and limited to assigned students. Each submission appends a dated contact, discussion, support, follow-up, and case-status history. Admins have a read-only monitoring view in Reports.
+
+Advisors see pending follow-ups that are overdue, due today, due within seven days, or missing a date on the dashboard and in Risk Radar → Intervention Tracking. Student actions open the advisor form with that assigned student selected; saving a new entry records the follow-up outcome and next planned date in the history.
 
 ## UI/UX Requirements
 

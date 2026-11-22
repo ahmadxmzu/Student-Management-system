@@ -29,6 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'lo
 }
 $interventionFormErrors = [];
 $postedIntervention = $_POST;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['student_id'])) {
+    $requestedStudentId = filter_var($_GET['student_id'], FILTER_VALIDATE_INT);
+    if ($requestedStudentId !== false && $requestedStudentId > 0 && (!$advisorAccess || advisor_has_student_access((int) $requestedStudentId))) {
+        $postedIntervention['student_id'] = (string) $requestedStudentId;
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $riskSection === 'interventions' && ($_POST['form_type'] ?? '') === 'log_intervention') {
     $studentId = filter_var($_POST['student_id'] ?? null, FILTER_VALIDATE_INT);
     $contactStatus = (string) ($_POST['contact_status'] ?? '');
@@ -141,6 +147,7 @@ foreach ($students as $student) {
 }
 $latestInterventions = [];
 $interventionHistory = [];
+$followupReminders = [];
 if ($riskSection === 'interventions') {
     $latestStmt = db()->prepare("SELECT il.*, s.name AS student_name, s.matric_no, s.programme, u.name AS advisor_name FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY CASE il.case_status WHEN 'Open' THEN 0 WHEN 'Monitoring' THEN 1 ELSE 2 END, il.follow_up_date IS NULL, il.follow_up_date, il.created_at DESC");
     $latestStmt->execute([(int) current_user()['id']]);
@@ -148,6 +155,7 @@ if ($riskSection === 'interventions') {
     $historyStmt->execute([(int) current_user()['id']]);
     $latestInterventions = $latestStmt->fetchAll();
     $interventionHistory = $historyStmt->fetchAll();
+    if ($advisorAccess) $followupReminders = advisor_followup_reminders((int) current_user()['id']);
 }
 
 include __DIR__ . '/../includes/header.php';
@@ -177,7 +185,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="section-heading"><div><p class="eyebrow">Early detection</p><h3>Students flagged for review</h3><p class="dashboard-intro">Includes threshold-classified students and students with elevated GPA variability or recent/repeated failures. Supporting indicators trigger review without changing the slope-based risk category.</p><small class="chart-subtitle">Additional triggers: GPA coefficient of variation ≥ 25% with at least three semesters, any latest-semester F grade, or F grades in two or more semesters.</small></div><span class="chart-pill"><?= count($reviewStudents) ?> students</span></div>
     <div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Student</th><th>Risk level</th><th>CGPA slope</th><th>Review triggers</th><th>Action</th></tr></thead><tbody>
     <?php foreach ($reviewStudents as $student): ?>
-        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><span class="badge bg-<?= e(risk_class($student['risk'])) ?>"><?= e($student['risk']) ?></span></td><td><?= number_format((float) $student['regression']['slope'], 3) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?><small>Course-grade coverage: <?= (int) $student['failure_metrics']['semesters_with_course_grades'] ?> / <?= (int) $student['failure_metrics']['semesters_total'] ?> terms</small></td><td><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">Review profile</a></td></tr>
+        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><span class="badge bg-<?= e(risk_class($student['risk'])) ?>"><?= e($student['risk']) ?></span></td><td><?= number_format((float) $student['regression']['slope'], 3) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?><small>Course-grade coverage: <?= (int) $student['failure_metrics']['semesters_with_course_grades'] ?> / <?= (int) $student['failure_metrics']['semesters_total'] ?> terms</small></td><td><div class="risk-row-actions"><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">Review profile</a><?php if ($advisorAccess): ?><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start follow-up</a><?php endif; ?></div></td></tr>
     <?php endforeach; ?>
     <?php if (!$reviewStudents): ?><tr><td colspan="5">No students currently meet the review triggers.</td></tr><?php endif; ?>
     </tbody></table></div>
@@ -255,6 +263,27 @@ include __DIR__ . '/../includes/header.php';
 <?php if ($flash): ?>
     <div class="alert alert-<?= e($flash['type'] === 'success' ? 'success' : 'danger') ?>" role="status"><?= e($flash['message']) ?></div>
 <?php endif; ?>
+<?php if ($advisorAccess): ?>
+<?php
+    $overdueFollowups = count(array_filter($followupReminders, static fn (array $item): bool => followup_urgency($item['follow_up_date']) === 'Overdue'));
+    $todayFollowups = count(array_filter($followupReminders, static fn (array $item): bool => followup_urgency($item['follow_up_date']) === 'Due today'));
+    $soonFollowups = count(array_filter($followupReminders, static fn (array $item): bool => followup_urgency($item['follow_up_date']) === 'Due soon'));
+    $unscheduledFollowups = count(array_filter($followupReminders, static fn (array $item): bool => followup_urgency($item['follow_up_date']) === 'Unscheduled'));
+?>
+<section class="glass-card followup-reminder-panel">
+    <div class="section-heading report-section-heading">
+        <div><p class="eyebrow">Advisor follow-up queue</p><h3>Due and upcoming follow-ups</h3><p class="dashboard-intro">Pending follow-ups due within seven days, overdue, or still missing a date.</p></div>
+        <div class="followup-queue-counts"><span class="followup-count followup-count-overdue"><?= $overdueFollowups ?> overdue</span><span class="followup-count followup-count-today"><?= $todayFollowups ?> due today</span><span class="followup-count followup-count-due-soon"><?= $soonFollowups ?> due this week</span><span class="followup-count followup-count-unscheduled"><?= $unscheduledFollowups ?> unscheduled</span></div>
+    </div>
+    <?php if ($followupReminders): ?>
+    <div class="table-responsive"><table class="table modern-table align-middle followup-reminder-table"><thead><tr><th>Student</th><th>Due date</th><th>Case</th><th>Action</th></tr></thead><tbody>
+        <?php foreach (array_slice($followupReminders, 0, 8) as $reminder): $urgency = followup_urgency($reminder['follow_up_date']); ?>
+            <tr><td><a class="admin-student-link" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $reminder['student_id'] ?>"><strong><?= e($reminder['student_name']) ?></strong><small><?= e($reminder['matric_no']) ?> · <?= e($reminder['programme'] ?? '') ?></small></a></td><td><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><small><?= $reminder['follow_up_date'] ? e(date('d M Y', strtotime($reminder['follow_up_date']))) : 'Set a date when logging the update' ?></small></td><td><?= e($reminder['case_status']) ?><small><?= e($reminder['follow_up_status']) ?></small></td><td><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $reminder['student_id'] ?>#intervention-form">Log follow-up</a></td></tr>
+        <?php endforeach; ?>
+    </tbody></table></div>
+    <?php else: ?><p class="followup-empty-state">No follow-ups are due in the next seven days. Future follow-ups will appear here when they are due.</p><?php endif; ?>
+</section>
+<?php endif; ?>
 <section class="report-kpi-grid report-kpi-grid-four intervention-status-kpis" aria-label="Advisor follow-up status">
     <?php
     $reachedCount = count(array_filter($latestInterventions, static fn (array $log): bool => $log['contact_status'] === 'Reached'));
@@ -268,18 +297,18 @@ include __DIR__ . '/../includes/header.php';
     <article class="report-kpi report-kpi-risk"><span>Follow-ups pending</span><strong><?= $pendingCount ?></strong><small>Open or monitoring cases</small></article>
 </section>
 
-<section class="glass-card intervention-log-panel">
+    <section class="glass-card intervention-log-panel">
     <div class="section-heading report-section-heading">
         <div><p class="eyebrow">Advisor follow-up</p><h3>Record a student contact</h3><p class="dashboard-intro">Each entry creates a dated history record. Add a new entry when contact or case progress changes.</p></div>
     </div>
     <?php if ($interventionFormErrors): ?>
         <div class="form-feedback" role="alert"><strong>Follow-up not saved.</strong><ul><?php foreach ($interventionFormErrors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
-    <form method="post" action="/Ahmad/pages/risk.php?section=interventions" class="intervention-log-form">
+    <form id="intervention-form" method="post" action="/Ahmad/pages/risk.php?section=interventions" class="intervention-log-form">
         <?= csrf_field() ?>
         <input type="hidden" name="form_type" value="log_intervention">
         <div class="intervention-form-field intervention-form-student"><label for="interventionStudent">Student</label><select id="interventionStudent" name="student_id" required><option value="">Select a student</option><?php foreach ($students as $student): ?><option value="<?= (int) $student['id'] ?>" <?= (string) ($postedIntervention['student_id'] ?? '') === (string) $student['id'] ? 'selected' : '' ?>><?= e($student['name']) ?> · <?= e($student['matric_no']) ?> · <?= e($student['risk']) ?></option><?php endforeach; ?></select></div>
-        <div class="intervention-form-field"><label for="contactStatus">Contact status</label><select id="contactStatus" name="contact_status" required><?php foreach (['Reached', 'Attempted', 'Not contacted'] as $option): ?><option value="<?= e($option) ?>" <?= ($postedIntervention['contact_status'] ?? 'Reached') === $option ? 'selected' : '' ?>><?= e($option) ?></option><?php endforeach; ?></select></div>
+        <div class="intervention-form-field"><label for="contactStatus">Contact status</label><select id="contactStatus" name="contact_status" required><?php foreach (['Not contacted', 'Attempted', 'Reached'] as $option): ?><option value="<?= e($option) ?>" <?= ($postedIntervention['contact_status'] ?? 'Not contacted') === $option ? 'selected' : '' ?>><?= e($option) ?></option><?php endforeach; ?></select></div>
         <div class="intervention-form-field"><label for="contactDate">Contact date</label><input id="contactDate" type="date" name="contact_date" value="<?= e((string) ($postedIntervention['contact_date'] ?? date('Y-m-d'))) ?>"></div>
         <div class="intervention-form-field"><label for="discussionStatus">Problems discussed?</label><select id="discussionStatus" name="discussion_status" required><?php foreach (['Not discussed', 'Discussed'] as $option): ?><option value="<?= e($option) ?>" <?= ($postedIntervention['discussion_status'] ?? 'Not discussed') === $option ? 'selected' : '' ?>><?= e($option) ?></option><?php endforeach; ?></select></div>
         <div class="intervention-form-field intervention-form-wide"><label for="problemsDiscussed">Problems or barriers discussed</label><textarea id="problemsDiscussed" name="problems_discussed" rows="3" maxlength="4000" placeholder="For example, course difficulty, health, finances, or workload"><?= e((string) ($postedIntervention['problems_discussed'] ?? '')) ?></textarea></div>

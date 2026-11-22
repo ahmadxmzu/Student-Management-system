@@ -88,6 +88,23 @@ function advisor_has_student_access(int $studentId, ?int $advisorUserId = null):
     return (bool) $stmt->fetchColumn();
 }
 
+function advisor_followup_reminders(int $advisorUserId): array
+{
+    if ($advisorUserId < 1) return [];
+    $stmt = db()->prepare("SELECT il.*, s.name AS student_name, s.matric_no, s.programme FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? WHERE il.follow_up_status = 'Pending' AND il.case_status <> 'Resolved' AND (il.follow_up_date IS NULL OR il.follow_up_date <= DATE_ADD(CURRENT_DATE, INTERVAL 7 DAY)) ORDER BY il.follow_up_date IS NULL, il.follow_up_date, il.id DESC");
+    $stmt->execute([$advisorUserId]);
+    return $stmt->fetchAll();
+}
+
+function followup_urgency(?string $date): string
+{
+    if ($date === null || $date === '') return 'Unscheduled';
+    $today = date('Y-m-d');
+    if ($date < $today) return 'Overdue';
+    if ($date === $today) return 'Due today';
+    return 'Due soon';
+}
+
 function role_home(): string
 {
     if ((current_user()['role'] ?? '') === 'Student') {

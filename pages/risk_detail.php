@@ -34,6 +34,7 @@ include __DIR__ . '/../includes/header.php';
         <p class="eyebrow"><?= e($student['matric_no']) ?></p>
         <h2><?= e($student['name']) ?></h2>
         <p><?= e($student['programme']) ?></p>
+        <?php if (current_user()['role'] === 'Academic Advisor'): ?><a class="btn btn-primary btn-strong-action risk-detail-intervention-link" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start student follow-up</a><?php endif; ?>
     </div>
     <div class="risk-signal <?= e(risk_class($risk)) ?>">
         <span class="signal-glyph">Pulse</span>

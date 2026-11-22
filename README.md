@@ -80,7 +80,7 @@ logout.php
   - Early-review queue initially flags GPA coefficient of variation `>= 25%` with at least three semesters, any latest-semester F grade, or F grades in at least two semesters; Admin can adjust these triggers, and they do not alter the slope-based risk category.
 - Admin risk controls in Settings, a system-wide early-review queue on the dashboard, course-grade coverage checks, and dated assessment snapshots with the current risk indicators and review flags.
 - Variability uses the coefficient of variation of a student's semester GPAs. Failure frequency is counted from course-grade rows with grade point `0.00` (F), and screens report course-grade coverage so missing detail is not mistaken for zero failures.
-- Advisors enter intervention follow-ups for their assigned students. Admins can view intervention summaries and histories in Reports but cannot submit intervention entries.
+- Advisors enter intervention follow-ups for assigned students; due, overdue, and unscheduled items appear in an in-app reminder queue on the dashboard and in Risk Radar. Advisors can start a preselected follow-up directly from a flagged student or risk profile. Admins can view intervention summaries and histories in Reports but cannot submit intervention entries.
 - Reporting module with printable dashboard reports, student reports, risk reports, and statistical summaries.
 - Settings UI for profile, notification, system preferences, and Admin-managed risk thresholds.
 

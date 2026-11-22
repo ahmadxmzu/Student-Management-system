@@ -44,6 +44,7 @@ if ($isAdmin) {
 } else {
     $students = fetch_students_with_risk();
     $alerts = array_values(array_filter($students, static fn (array $student): bool => $student['requires_review']));
+    $advisorFollowups = advisor_followup_reminders((int) current_user()['id']);
     usort($alerts, static function (array $left, array $right): int {
         $riskOrder = ['High Risk' => 0, 'Medium Risk' => 1, 'Inconclusive' => 2, 'Low Risk' => 3];
         $priority = ($riskOrder[$left['risk']] ?? 4) <=> ($riskOrder[$right['risk']] ?? 4);
@@ -143,7 +144,17 @@ include __DIR__ . '/includes/header.php';
         <?php foreach (array_slice($alerts, 0, 5) as $student): ?><a href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>" class="alert-item"><span class="risk-dot <?= e(risk_class($student['risk'])) ?>"></span><div><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?> · GPA <?= number_format((float) $student['latest_gpa'], 2) ?> · <?= e($student['risk']) ?><?= $student['review_flags'] ? ' · ' . e(implode(', ', $student['review_flags'])) : '' ?></small></div><span class="chevron">›</span></a><?php endforeach; ?>
         <?php if (!$alerts): ?><p class="risk-empty-state">No students currently meet the review triggers.</p><?php endif; ?>
     </div></div></div>
-    <div class="col-xl-5"><div class="glass-card journey-map"><p class="eyebrow">Milestone model</p><h3>Student Academic Pathway</h3><div class="milestones"><span class="complete"><strong>Completed</strong><small>Previous semester records</small></span><span class="active"><strong>In progress</strong><small>Current performance review</small></span><span class="awaiting"><strong>Awaiting</strong><small>Next advisor follow-up</small></span></div></div></div>
+    <div class="col-xl-5">
+        <section class="glass-card advisor-followup-dashboard">
+            <div class="section-heading"><div><p class="eyebrow">Intervention tracking</p><h3>Follow-ups to act on</h3></div><a class="admin-panel-link" href="/Ahmad/pages/risk.php?section=interventions">Open tracking</a></div>
+            <?php if ($advisorFollowups): ?><div class="advisor-followup-list">
+                <?php foreach (array_slice($advisorFollowups, 0, 4) as $followup): $urgency = followup_urgency($followup['follow_up_date']); ?>
+                    <div class="advisor-followup-item"><div><strong><?= e($followup['student_name']) ?></strong><small><?= e($followup['matric_no']) ?> · <?= $followup['follow_up_date'] ? e(date('d M Y', strtotime($followup['follow_up_date']))) : 'No date set' ?></small></div><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $followup['student_id'] ?>#intervention-form">Log update</a></div>
+                <?php endforeach; ?>
+            </div><?php else: ?><p class="followup-empty-state">No pending follow-ups are due this week.</p><?php endif; ?>
+        </section>
+        <div class="glass-card journey-map mt-4"><p class="eyebrow">Milestone model</p><h3>Student Academic Pathway</h3><div class="milestones"><span class="complete"><strong>Completed</strong><small>Previous semester records</small></span><span class="active"><strong>In progress</strong><small>Current performance review</small></span><span class="awaiting"><strong>Awaiting</strong><small>Next advisor follow-up</small></span></div></div>
+    </div>
 </div>
 <?php endif; ?>
 <?php include __DIR__ . '/includes/footer.php'; ?>
