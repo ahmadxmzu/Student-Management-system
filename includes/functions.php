@@ -34,6 +34,12 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function app_url(string $path = ''): string
+{
+    $path = ltrim($path, '/');
+    return APP_BASE_PATH . ($path === '' ? '/' : '/' . $path);
+}
+
 function gpa_health_markup(float|int|null $value, string $label = 'GPA'): string
 {
     if ($value === null || !is_finite((float) $value)) {
@@ -52,6 +58,14 @@ function gpa_health_markup(float|int|null $value, string $label = 'GPA'): string
 
 function redirect(string $path): never
 {
+    if (str_starts_with($path, '/')) {
+        if (APP_BASE_PATH !== '/Ahmad' && ($path === '/Ahmad' || str_starts_with($path, '/Ahmad/'))) {
+            $path = substr($path, strlen('/Ahmad')) ?: '/';
+        }
+        if (APP_BASE_PATH !== '' && $path !== APP_BASE_PATH && !str_starts_with($path, APP_BASE_PATH . '/')) {
+            $path = APP_BASE_PATH . $path;
+        }
+    }
     header('Location: ' . $path);
     exit;
 }

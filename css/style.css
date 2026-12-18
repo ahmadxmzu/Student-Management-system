@@ -998,7 +998,7 @@ a { text-decoration: none; }
     padding: 32px;
     background:
         linear-gradient(115deg, rgba(69, 10, 10, .82), rgba(139, 30, 45, .58)),
-        url("/Ahmad/assets/uthm-login-bg.png") center / cover fixed;
+        url("../assets/uthm-login-bg.png") center / cover fixed;
 }
 .login-wrap {
     width: min(1180px, 100%);

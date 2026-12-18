@@ -16,7 +16,7 @@ This is a PHP/MySQL FYP-ready prototype for monitoring student academic performa
 1. Start Apache and MySQL in XAMPP.
 2. Open phpMyAdmin or the MySQL console.
 3. Import `database/schema.sql`.
-4. Visit `http://localhost/Ahmad/login.php`.
+4. Visit `http://localhost/Ahmad/login.php` in XAMPP. The app detects its install path; on Hostinger, place the project files directly in `public_html` and open the domain root.
 
 For an existing database, apply any pending migrations in date order. Apply `database/migrations/20261125_academic_dimensions.sql` before `database/migrations/20261205_course_enrollment.sql`, then apply later migrations by date. The course-enrollment migration adds admin-managed course offerings and student add/drop enrollment. The academic-term-integrity migration enforces one semester summary per student, session, and semester; check its preflight query and resolve any duplicate terms before applying it. The assignment migration links students to a matching advisor account by name; Admin can assign any unmatched students in Manage Users → Advisor Assignments. The risk-controls migration adds Admin-editable thresholds and dated risk-assessment snapshots. Fresh imports of `database/schema.sql` include the current tables and constraints.
 
