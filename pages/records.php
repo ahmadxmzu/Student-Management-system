@@ -12,7 +12,7 @@ $isAdmin = current_user()['role'] === 'Admin';
 $recordSections = ['course-grades', 'gpa-history', 'add-records'];
 $recordSection = $isAdmin ? (string) ($_GET['section'] ?? 'add-records') : 'all-records';
 if ($isAdmin && !in_array($recordSection, $recordSections, true)) $recordSection = 'add-records';
-$sectionUrl = static fn (string $section): string => '/Ahmad/pages/records.php?section=' . rawurlencode($section);
+$sectionUrl = static fn (string $section): string => '/pages/records.php?section=' . rawurlencode($section);
 
 function grade_point_from_letter(string $grade): float
 {
@@ -590,7 +590,7 @@ include __DIR__ . '/../includes/header.php';
                         <input type="file" name="semester_csv" class="form-control" accept=".csv" required>
                         <button class="btn btn-add">Preview import</button>
                     </div>
-                    <small>Columns: matric_no, semester_no, session, credits, gpa, cgpa, failures, remarks. <a href="/Ahmad/templates/semester_results_template.csv" download>Download template</a></small>
+                    <small>Columns: matric_no, semester_no, session, credits, gpa, cgpa, failures, remarks. <a href="/templates/semester_results_template.csv" download>Download template</a></small>
                 </form>
                 <form method="get" class="record-lookup student-record-search">
                     <input type="hidden" name="section" value="add-records">
@@ -691,7 +691,7 @@ include __DIR__ . '/../includes/header.php';
                                 <?php if (current_user()['role'] === 'Admin'): ?>
                                     <a class="btn btn-sm btn-edit" href="<?= e($sectionUrl('add-records')) ?>&amp;edit=<?= (int) $record['id'] ?>">Edit</a>
                                 <?php endif; ?>
-                                <a class="btn btn-sm btn-view" href="/Ahmad/pages/transcript.php?id=<?= (int) $record['student_id'] ?>">Transcript</a>
+                                <a class="btn btn-sm btn-view" href="/pages/transcript.php?id=<?= (int) $record['student_id'] ?>">Transcript</a>
                                 <?php if (current_user()['role'] === 'Admin'): ?>
                                     <form method="post" class="inline-action-form" onsubmit="return confirm('Delete this result?')"><?= csrf_field() ?><input type="hidden" name="form_type" value="delete_semester"><input type="hidden" name="id" value="<?= (int) $record['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form>
                                 <?php endif; ?>
@@ -724,7 +724,7 @@ include __DIR__ . '/../includes/header.php';
                         <input type="file" name="course_csv" class="form-control" accept=".csv" required>
                         <button class="btn btn-add">Preview import</button>
                     </div>
-                    <small>Columns: matric_no, session, semester_no, course_code, course_name, credits, grade. Letter grades map to 0.00–4.00. <a href="/Ahmad/templates/course_grades_template.csv" download>Download template</a></small>
+                    <small>Columns: matric_no, session, semester_no, course_code, course_name, credits, grade. Letter grades map to 0.00–4.00. <a href="/templates/course_grades_template.csv" download>Download template</a></small>
                 </form>
                 <form method="post" class="course-grade-form">
                     <?= csrf_field() ?>

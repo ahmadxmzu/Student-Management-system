@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'ru
         error_log('Risk assessment snapshot failed: ' . get_class($error));
         $_SESSION['flash'] = ['type' => 'danger', 'message' => 'The assessment could not be saved. Check the database and try again.'];
     }
-    redirect('/Ahmad/pages/risk.php?section=analysis');
+    redirect('/pages/risk.php?section=analysis');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'log_intervention' && !$advisorAccess) {
     http_response_code(403);
@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $riskSection === 'interventions' &&
                     $advisorNotes !== '' ? $advisorNotes : null,
                 ]);
                 $_SESSION['flash'] = ['type' => 'success', 'message' => 'Advisor follow-up was recorded.'];
-                redirect('/Ahmad/pages/risk.php?section=interventions');
+                redirect('/pages/risk.php?section=interventions');
             }
         } catch (Throwable $error) {
             error_log('Intervention log save failed: ' . get_class($error));
@@ -191,10 +191,10 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <?php if ($riskSection === 'levels'): ?>
 <?php if (!$advisorAccess): ?>
-<div class="risk-level-page-actions"><a class="chart-pill" href="/Ahmad/pages/risk.php?section=analysis">View risk analysis</a></div>
+<div class="risk-level-page-actions"><a class="chart-pill" href="/pages/risk.php?section=analysis">View risk analysis</a></div>
 <?php endif; ?>
 <?php elseif (!$advisorAccess): ?>
-<div class="risk-level-page-actions"><a class="chart-pill" href="/Ahmad/pages/risk.php?section=levels">View risk levels</a></div>
+<div class="risk-level-page-actions"><a class="chart-pill" href="/pages/risk.php?section=levels">View risk levels</a></div>
 <?php endif; ?>
 
 <?php if ($riskSection === 'levels'): ?>
@@ -203,14 +203,14 @@ include __DIR__ . '/../includes/header.php';
     <article class="metric-card glass-card dashboard-stat risk-count-medium"><p><?= risk_icon_markup('Medium Risk') ?>Medium risk</p><h3><?= count($groups['Medium Risk']) ?></h3></article>
     <article class="metric-card glass-card dashboard-stat risk-count-low"><p><?= risk_icon_markup('Low Risk') ?>Low risk</p><h3><?= count($groups['Low Risk']) ?></h3></article>
     <article class="metric-card glass-card dashboard-stat risk-count-inconclusive"><p><?= risk_icon_markup('Inconclusive') ?>Inconclusive</p><h3><?= count($groups['Inconclusive']) ?></h3></article>
-    <article class="metric-card glass-card dashboard-stat stat-risk"><img class="kpi-profile-icon" src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Students to review</p><h3><?= count($reviewStudents) ?></h3></article>
+    <article class="metric-card glass-card dashboard-stat stat-risk"><img class="kpi-profile-icon" src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Students to review</p><h3><?= count($reviewStudents) ?></h3></article>
 </div>
 <section class="glass-card table-card mt-4 risk-review-queue">
     <div class="section-heading"><div><p class="eyebrow">Early detection</p><h3>Students flagged for review</h3><p class="dashboard-intro">Includes threshold-classified students and students with elevated GPA variability or recent/repeated failures. Supporting indicators trigger review without changing the slope-based risk category.</p><small class="chart-subtitle">Additional triggers: GPA coefficient of variation ≥ 25% with at least three semesters, any latest-semester F grade, or F grades in two or more semesters.</small></div><span class="chart-pill"><?= count($reviewStudents) ?> students</span></div>
-    <form method="get" class="risk-dimension-filters"><input type="hidden" name="section" value="levels"><label>Faculty<select class="form-select" name="faculty_id"><option value="">All faculties</option><?php foreach ($riskFaculties as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $riskFacultyId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['faculty_name']) ?></option><?php endforeach; ?></select></label><label>Programme<select class="form-select" name="program_id" data-program-filter><option value="">All programmes</option><?php foreach ($riskPrograms as $row): ?><option value="<?= (int) $row['id'] ?>" data-faculty-id="<?= (int) $row['faculty_id'] ?>" <?= $riskProgramId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['program_name']) ?></option><?php endforeach; ?></select></label><label>Session<select class="form-select" name="session_id"><option value="">All sessions</option><?php foreach ($riskSessions as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $riskSessionId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['session_label']) ?></option><?php endforeach; ?></select></label><label>Semester<select class="form-select" name="semester_no"><option value="">All</option><?php foreach ($riskSemesters as $row): ?><option value="<?= (int) $row['semester_no'] ?>" <?= $riskSemesterNo === (int) $row['semester_no'] ? 'selected' : '' ?>><?= (int) $row['semester_no'] ?></option><?php endforeach; ?></select></label><button class="btn btn-primary">Filter</button><a class="btn btn-light" href="/Ahmad/pages/risk.php?section=levels">Reset</a></form>
+    <form method="get" class="risk-dimension-filters"><input type="hidden" name="section" value="levels"><label>Faculty<select class="form-select" name="faculty_id"><option value="">All faculties</option><?php foreach ($riskFaculties as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $riskFacultyId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['faculty_name']) ?></option><?php endforeach; ?></select></label><label>Programme<select class="form-select" name="program_id" data-program-filter><option value="">All programmes</option><?php foreach ($riskPrograms as $row): ?><option value="<?= (int) $row['id'] ?>" data-faculty-id="<?= (int) $row['faculty_id'] ?>" <?= $riskProgramId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['program_name']) ?></option><?php endforeach; ?></select></label><label>Session<select class="form-select" name="session_id"><option value="">All sessions</option><?php foreach ($riskSessions as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $riskSessionId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['session_label']) ?></option><?php endforeach; ?></select></label><label>Semester<select class="form-select" name="semester_no"><option value="">All</option><?php foreach ($riskSemesters as $row): ?><option value="<?= (int) $row['semester_no'] ?>" <?= $riskSemesterNo === (int) $row['semester_no'] ? 'selected' : '' ?>><?= (int) $row['semester_no'] ?></option><?php endforeach; ?></select></label><button class="btn btn-primary">Filter</button><a class="btn btn-light" href="/pages/risk.php?section=levels">Reset</a></form>
     <div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Student</th><th>Programme / faculty</th><th>Latest term</th><th>Latest GPA / CGPA</th><th>Risk level</th><th>Review triggers</th><th>Action</th></tr></thead><tbody>
     <?php foreach ($reviewStudents as $student): ?>
-        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td><?= risk_status_pill_markup($student['risk']) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?><small>Course-grade coverage: <?= (int) $student['failure_metrics']['semesters_with_course_grades'] ?> / <?= (int) $student['failure_metrics']['semesters_total'] ?> terms</small></td><td><div class="risk-row-actions"><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">Review profile</a><?php if ($advisorAccess): ?><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start follow-up</a><?php endif; ?></div></td></tr>
+        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td><?= risk_status_pill_markup($student['risk']) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?><small>Course-grade coverage: <?= (int) $student['failure_metrics']['semesters_with_course_grades'] ?> / <?= (int) $student['failure_metrics']['semesters_total'] ?> terms</small></td><td><div class="risk-row-actions"><a class="btn btn-sm btn-view" href="/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">Review profile</a><?php if ($advisorAccess): ?><a class="btn btn-sm btn-primary" href="/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start follow-up</a><?php endif; ?></div></td></tr>
     <?php endforeach; ?>
     <?php if (!$reviewStudents): ?><tr><td colspan="7">No students currently meet the review triggers.</td></tr><?php endif; ?>
     </tbody></table></div>
@@ -235,7 +235,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if (!$items): ?><p class="risk-empty-state">No students in this category.</p><?php else: ?>
                     <div class="table-responsive"><table class="table modern-table align-middle risk-category-table"><thead><tr><th>Student</th><th>Programme</th><th>Latest term</th><th>GPA / CGPA</th><th>Profile</th></tr></thead><tbody>
                     <?php foreach ($items as $student): ?>
-                        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">View</a></td></tr>
+                        <tr><td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td><a class="btn btn-sm btn-view" href="/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">View</a></td></tr>
                     <?php endforeach; ?>
                     </tbody></table></div>
                 <?php endif; ?>
@@ -251,7 +251,7 @@ include __DIR__ . '/../includes/header.php';
         <article class="metric-card glass-card"><p><?= risk_icon_markup('Medium Risk') ?>Medium risk</p><strong><?= count($groups['Medium Risk']) ?></strong></article>
         <article class="metric-card glass-card"><p><?= risk_icon_markup('Low Risk') ?>Low risk</p><strong><?= count($groups['Low Risk']) ?></strong></article>
         <article class="metric-card glass-card"><p><?= risk_icon_markup('Inconclusive') ?>Inconclusive</p><strong><?= count($groups['Inconclusive']) ?></strong></article>
-        <article class="metric-card glass-card"><p><img class="risk-level-icon risk-profile-kpi-icon" src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true">Students to review</p><strong><?= count($reviewStudents) ?></strong></article>
+        <article class="metric-card glass-card"><p><img class="risk-level-icon risk-profile-kpi-icon" src="/assets/nav-students-profile.svg" alt="" aria-hidden="true">Students to review</p><strong><?= count($reviewStudents) ?></strong></article>
     </div>
     <div class="glass-card risk-analysis-filter-panel">
     <form method="get" class="risk-dimension-filters risk-analysis-filters">
@@ -260,7 +260,7 @@ include __DIR__ . '/../includes/header.php';
         <label>Programme<select class="form-select" name="program_id" data-program-filter><option value="">All programmes</option><?php foreach ($riskPrograms as $row): ?><option value="<?= (int) $row['id'] ?>" data-faculty-id="<?= (int) $row['faculty_id'] ?>" <?= $riskProgramId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['program_name']) ?></option><?php endforeach; ?></select></label>
         <label>Session<select class="form-select" name="session_id"><option value="">All sessions</option><?php foreach ($riskSessions as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $riskSessionId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['session_label']) ?></option><?php endforeach; ?></select></label>
         <label>Semester<select class="form-select" name="semester_no"><option value="">All semesters</option><?php foreach ($riskSemesters as $row): ?><option value="<?= (int) $row['semester_no'] ?>" <?= $riskSemesterNo === (int) $row['semester_no'] ? 'selected' : '' ?>>Semester <?= (int) $row['semester_no'] ?></option><?php endforeach; ?></select></label>
-        <button class="btn btn-primary">Apply filters</button><a class="btn btn-light" href="/Ahmad/pages/risk.php?section=analysis">Reset</a>
+        <button class="btn btn-primary">Apply filters</button><a class="btn btn-light" href="/pages/risk.php?section=analysis">Reset</a>
     </form>
     </div>
     <section class="glass-card table-card risk-analysis-table risk-admin-regression-table">
@@ -297,7 +297,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="risk-admin-model-row"><span>CGPA boundary</span><strong><?= number_format((float) $thresholds['cgpa_threshold'], 2) ?> / 4.00</strong></div>
             <div class="risk-admin-model-row"><span>Elevated variability</span><strong>CV ≥ <?= number_format((float) $thresholds['cv_threshold'], 1) ?>%</strong></div>
             <div class="risk-admin-model-row"><span>Failure review triggers</span><strong><?= (int) $thresholds['latest_fail_course_count'] ?> latest · <?= (int) $thresholds['repeated_fail_semesters'] ?> repeated terms</strong></div>
-            <a class="btn btn-light" href="/Ahmad/pages/settings.php?section=risk-thresholds">Configure thresholds</a>
+            <a class="btn btn-light" href="/pages/settings.php?section=risk-thresholds">Configure thresholds</a>
         </section>
     </div>
 <?php endif; ?>
@@ -372,7 +372,7 @@ include __DIR__ . '/../includes/header.php';
         $query = ['section' => 'interventions'];
         if ($followupProgramId) $query['followup_program_id'] = $followupProgramId;
         if ($status !== '') $query['followup_status'] = $status;
-        return '/Ahmad/pages/risk.php?' . http_build_query($query) . '#followupQueue';
+        return '/pages/risk.php?' . http_build_query($query) . '#followupQueue';
     };
 ?>
 <section class="followup-page-intro" aria-labelledby="pageTitle">
@@ -387,7 +387,7 @@ include __DIR__ . '/../includes/header.php';
         <?php foreach ($riskPrograms as $program): ?><option value="<?= (int) $program['id'] ?>" <?= $followupProgramId === (int) $program['id'] ? 'selected' : '' ?>><?= e($program['program_name']) ?></option><?php endforeach; ?>
     </select>
     <button class="btn btn-primary" type="submit">Filter</button>
-    <?php if ($followupProgramId): ?><a class="btn btn-light" href="/Ahmad/pages/risk.php?section=interventions<?= $followupStatusFilter !== '' ? '&amp;followup_status=' . e($followupStatusFilter) : '' ?>#followupQueue">Reset</a><?php endif; ?>
+    <?php if ($followupProgramId): ?><a class="btn btn-light" href="/pages/risk.php?section=interventions<?= $followupStatusFilter !== '' ? '&amp;followup_status=' . e($followupStatusFilter) : '' ?>#followupQueue">Reset</a><?php endif; ?>
     <?php if ($followupProgramId): ?><span class="followup-active-filter">Filtered: <?= e($selectedFollowupProgramName) ?></span><?php endif; ?>
 </form>
 <div class="followup-queue-counts" aria-label="Follow-up schedule. Select a status to filter the queue.">
@@ -401,10 +401,10 @@ include __DIR__ . '/../includes/header.php';
     <?php if ($visibleFollowups): ?>
     <div class="table-responsive followup-table-scroll" tabindex="0" role="region" aria-label="Follow-up records table. Scroll horizontally to view all columns."><table class="table modern-table align-middle followup-reminder-table"><thead><tr><th scope="col">Student</th><th scope="col">Programme / Faculty</th><th scope="col">Due date</th><th scope="col">Case status</th><th scope="col">Follow-up status</th><th scope="col">Action</th></tr></thead><tbody>
         <?php foreach ($visibleFollowups as $reminder): $urgency = followup_urgency($reminder['follow_up_date']); ?>
-            <tr class="<?= $urgency === 'Overdue' ? 'followup-row-overdue' : '' ?>"><td><a class="admin-student-link" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $reminder['student_id'] ?>"><strong><?= e($reminder['student_name']) ?></strong><small><?= e($reminder['matric_no']) ?></small></a></td><td><?= e($reminder['programme'] ?? '') ?><small><?= e($reminder['faculty'] ?? '') ?></small></td><td><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><small><?= $reminder['follow_up_date'] ? e(date('d M Y', strtotime($reminder['follow_up_date']))) : 'Set a date when logging the update' ?></small></td><td><?= e($reminder['case_status']) ?></td><td><?= e($reminder['follow_up_status']) ?></td><td><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $reminder['student_id'] ?>#intervention-form">Log follow-up</a></td></tr>
+            <tr class="<?= $urgency === 'Overdue' ? 'followup-row-overdue' : '' ?>"><td><a class="admin-student-link" href="/pages/risk_detail.php?id=<?= (int) $reminder['student_id'] ?>"><strong><?= e($reminder['student_name']) ?></strong><small><?= e($reminder['matric_no']) ?></small></a></td><td><?= e($reminder['programme'] ?? '') ?><small><?= e($reminder['faculty'] ?? '') ?></small></td><td><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><small><?= $reminder['follow_up_date'] ? e(date('d M Y', strtotime($reminder['follow_up_date']))) : 'Set a date when logging the update' ?></small></td><td><?= e($reminder['case_status']) ?></td><td><?= e($reminder['follow_up_status']) ?></td><td><a class="btn btn-sm btn-primary" href="/pages/risk.php?section=interventions&amp;student_id=<?= (int) $reminder['student_id'] ?>#intervention-form">Log follow-up</a></td></tr>
         <?php endforeach; ?>
     </tbody></table></div>
-    <?php else: ?><div class="followup-empty-state"><strong>No matching follow-ups</strong><p><?= $followupStatusFilter !== '' ? 'No student cases match this status and programme selection.' : 'There are no follow-ups due in the next seven days.' ?></p><a class="btn btn-primary" href="#intervention-form">Add follow-up</a><?php if ($followupStatusFilter !== '' || $followupProgramId): ?><a class="btn btn-light" href="/Ahmad/pages/risk.php?section=interventions#followupQueue">Clear filters</a><?php endif; ?></div><?php endif; ?>
+    <?php else: ?><div class="followup-empty-state"><strong>No matching follow-ups</strong><p><?= $followupStatusFilter !== '' ? 'No student cases match this status and programme selection.' : 'There are no follow-ups due in the next seven days.' ?></p><a class="btn btn-primary" href="#intervention-form">Add follow-up</a><?php if ($followupStatusFilter !== '' || $followupProgramId): ?><a class="btn btn-light" href="/pages/risk.php?section=interventions#followupQueue">Clear filters</a><?php endif; ?></div><?php endif; ?>
 </section>
 <?php endif; ?>
 
@@ -415,7 +415,7 @@ include __DIR__ . '/../includes/header.php';
     <?php if ($interventionFormErrors): ?>
         <div class="form-feedback" role="alert"><strong>Follow-up not saved.</strong><ul><?php foreach ($interventionFormErrors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
-    <form id="intervention-form" method="post" action="/Ahmad/pages/risk.php?section=interventions" class="intervention-log-form">
+    <form id="intervention-form" method="post" action="/pages/risk.php?section=interventions" class="intervention-log-form">
         <?= csrf_field() ?>
         <input type="hidden" name="form_type" value="log_intervention">
         <div class="intervention-form-field intervention-form-student"><label for="interventionStudent">Student</label><select id="interventionStudent" name="student_id" required><option value="">Select a student</option><?php foreach ($students as $student): ?><option value="<?= (int) $student['id'] ?>" <?= (string) ($postedIntervention['student_id'] ?? '') === (string) $student['id'] ? 'selected' : '' ?>><?= e($student['name']) ?> · <?= e($student['matric_no']) ?> · <?= e($student['risk']) ?></option><?php endforeach; ?></select></div>
@@ -439,7 +439,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="table-responsive"><table class="table modern-table align-middle intervention-tracker-table intervention-latest-table"><thead><tr><th>Student</th><th>Contact &amp; concerns</th><th>Support</th><th>Next follow-up</th><th>Case</th></tr></thead><tbody>
         <?php foreach ($latestInterventions as $log): ?>
             <tr>
-                <td><a class="admin-student-link" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $log['student_id'] ?>"><strong><?= e($log['student_name']) ?></strong><small><?= e($log['matric_no']) ?></small></a></td>
+                <td><a class="admin-student-link" href="/pages/risk_detail.php?id=<?= (int) $log['student_id'] ?>"><strong><?= e($log['student_name']) ?></strong><small><?= e($log['matric_no']) ?></small></a></td>
                 <td><span class="tracking-status tracking-<?= $log['contact_status'] === 'Reached' ? 'complete' : ($log['contact_status'] === 'Attempted' ? 'pending' : 'neutral') ?>"><?= e($log['contact_status']) ?></span><small><?= $log['contact_date'] ? e(date('d M Y', strtotime($log['contact_date']))) : 'No contact date' ?></small><small><strong><?= e($log['discussion_status']) ?>:</strong> <?= $log['problems_discussed'] ? e($log['problems_discussed']) : 'No concerns noted' ?></small></td>
                 <td><span class="tracking-status tracking-<?= $log['intervention_status'] === 'Made' ? 'complete' : ($log['intervention_status'] === 'Planned' ? 'pending' : 'neutral') ?>"><?= e($log['intervention_status']) ?></span><?php if ($log['intervention_details']): ?><small><?= e($log['intervention_details']) ?></small><?php endif; ?></td>
                 <td><strong><?= $log['follow_up_date'] ? e(date('d M Y', strtotime($log['follow_up_date']))) : 'Not scheduled' ?></strong><small><?= e($log['follow_up_status']) ?></small></td>

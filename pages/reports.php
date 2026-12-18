@@ -111,7 +111,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="alert alert-<?= e($flash['type'] === 'success' ? 'success' : 'danger') ?>" role="status"><?= e($flash['message']) ?></div>
 <?php endif; ?>
 <div class="print-toolbar report-toolbar report-toolbar-actions-only">
-    <button onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/Ahmad/assets/printer-print-button.png" alt="" aria-hidden="true">Print / Save as PDF</button>
+    <button onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/assets/printer-print-button.png" alt="" aria-hidden="true">Print / Save as PDF</button>
 </div>
 
 <?php if ($reportSection === 'intervention'): ?>
@@ -206,7 +206,7 @@ include __DIR__ . '/../includes/header.php';
                     $signals = $student['review_flags'];
                 ?>
                 <tr>
-                    <td><div class="intervention-student"><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= $riskIsHigh ? 'High priority' : ($student['risk'] === 'Medium Risk' ? 'Monitor' : 'Review flag') ?></span><a href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?> · <?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></small></a></div></td>
+                    <td><div class="intervention-student"><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= $riskIsHigh ? 'High priority' : ($student['risk'] === 'Medium Risk' ? 'Monitor' : 'Review flag') ?></span><a href="/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?> · <?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></small></a></div></td>
                     <td><?= e($student['programme'] ?? 'Not recorded') ?><small><?= e($student['faculty'] ?? 'Faculty not recorded') ?></small></td>
                     <td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td>
                     <td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
@@ -268,7 +268,7 @@ include __DIR__ . '/../includes/header.php';
                     <td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
                     <td><strong><?= (float) $student['regression']['slope'] > 0 ? '+' : '' ?><?= number_format((float) $student['regression']['slope'], 3) ?></strong><small><?= e($student['regression']['trend']) ?> · <?= $student['failed_courses'] === null ? 'No grade detail' : (int) $student['failed_courses'] . ' F grades' ?></small></td>
                     <td><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></span></td>
-                    <td><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">View details</a></td>
+                    <td><a class="btn btn-sm btn-view" href="/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">View details</a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

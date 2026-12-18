@@ -1,7 +1,7 @@
         </section>
-        <footer class="site-footer"><span>UTHM · Academic Monitoring</span><nav aria-label="Legal"><a href="/Ahmad/pages/privacy.php">Privacy</a><a href="/Ahmad/pages/terms.php">Terms</a><a href="/Ahmad/demo.php">Explore demo</a></nav></footer>
+        <footer class="site-footer"><span>UTHM · Academic Monitoring</span><nav aria-label="Legal"><a href="/pages/privacy.php">Privacy</a><a href="/pages/terms.php">Terms</a><a href="/demo.php">Explore demo</a></nav></footer>
     </main>
 </div>
- <script src="/Ahmad/js/app.js?v=20261203-risk-history-no-sort"></script>
+ <script src="/js/app.js?v=20261203-risk-history-no-sort"></script>
 </body>
 </html>

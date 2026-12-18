@@ -14,8 +14,8 @@ $appName = 'Student Management System';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle . ' | ' . $appName) ?></title>
-    <link href="/Ahmad/css/style.css?v=20261121-advisor-assignment" rel="stylesheet">
-    <link href="/Ahmad/css/editorial.css?v=20261218-admin-configure-row" rel="stylesheet">
+    <link href="/css/style.css?v=20261121-advisor-assignment" rel="stylesheet">
+    <link href="/css/editorial.css?v=20261218-admin-configure-row" rel="stylesheet">
 </head>
 <body class="<?= e($bodyClass ?? '') ?>">
 <div class="app-shell">

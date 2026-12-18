@@ -12,7 +12,7 @@ $stmt->execute([$id]);
 $student = $stmt->fetch();
 
 if (!$student) {
-    redirect('/Ahmad/pages/students.php');
+    redirect('/pages/students.php');
 }
 
 $resultsStmt = db()->prepare('SELECT * FROM semester_results WHERE student_id = ? ORDER BY session_label, semester_no, id');
@@ -29,13 +29,13 @@ $activePage = 'records';
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="print-toolbar">
-    <a href="/Ahmad/pages/student_profile.php?id=<?= $id ?>" class="btn btn-light"><span class="btn-glyph">←</span> Back</a>
-    <button onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/Ahmad/assets/printer-print-button.png" alt="" aria-hidden="true">Print</button>
+    <a href="/pages/student_profile.php?id=<?= $id ?>" class="btn btn-light"><span class="btn-glyph">←</span> Back</a>
+    <button onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/assets/printer-print-button.png" alt="" aria-hidden="true">Print</button>
 </div>
 
 <section class="glass-card transcript-card">
     <header class="transcript-institutional-header">
-        <img src="/Ahmad/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
+        <img src="/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
         <h2>UNIVERSITI TUN HUSSEIN ONN MALAYSIA</h2>
         <h3>STUDENT ACADEMIC TRANSCRIPT</h3>
     </header>

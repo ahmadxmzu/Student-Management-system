@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/functions.php';
 require_login();
 
 if (current_user()['role'] === 'Student') {
-    redirect('/Ahmad/pages/student_dashboard.php');
+    redirect('/pages/student_dashboard.php');
 }
 
 $isAdmin = current_user()['role'] === 'Admin';
@@ -61,11 +61,11 @@ include __DIR__ . '/includes/header.php';
 <?php if ($isAdmin): ?>
 <section class="admin-dashboard">
     <div class="admin-metric-grid">
-        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-student-icon" src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Total Students</span></p><strong><?= (int) $metrics['total_students'] ?></strong></article>
+        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-student-icon" src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Total Students</span></p><strong><?= (int) $metrics['total_students'] ?></strong></article>
         <article class="metric-card admin-metric-card"><p class="admin-metric-label"><span class="admin-metric-icon admin-risk-icon"><?= risk_icon_markup('High Risk') ?></span><span>Students at Risk</span></p><strong><?= $adminCounts['students_at_risk'] ?></strong></article>
-        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-failure-icon" src="/Ahmad/assets/admin-kpi-failure.png" alt="" aria-hidden="true"><span>Course Failure Frequency</span></p><strong><?= $adminCounts['course_failures'] ?></strong></article>
-        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-gpa-icon" src="/Ahmad/assets/admin-kpi-gpa.png" alt="" aria-hidden="true"><span>Average GPA Across Faculties</span></p><?= gpa_health_markup((float) $adminCounts['average_gpa'], 'Average GPA') ?></article>
-        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-intervention-icon" src="/Ahmad/assets/admin-kpi-intervention.png" alt="" aria-hidden="true"><span>Active Interventions</span></p><strong><?= $adminCounts['active_interventions'] ?></strong></article>
+        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-failure-icon" src="/assets/admin-kpi-failure.png" alt="" aria-hidden="true"><span>Course Failure Frequency</span></p><strong><?= $adminCounts['course_failures'] ?></strong></article>
+        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-gpa-icon" src="/assets/admin-kpi-gpa.png" alt="" aria-hidden="true"><span>Average GPA Across Faculties</span></p><?= gpa_health_markup((float) $adminCounts['average_gpa'], 'Average GPA') ?></article>
+        <article class="metric-card admin-metric-card"><p class="admin-metric-label"><img class="admin-metric-icon admin-intervention-icon" src="/assets/admin-kpi-intervention.png" alt="" aria-hidden="true"><span>Active Interventions</span></p><strong><?= $adminCounts['active_interventions'] ?></strong></article>
     </div>
 
     <div class="row g-4 admin-dashboard-charts">
@@ -79,7 +79,7 @@ include __DIR__ . '/includes/header.php';
             <section class="glass-card chart-card admin-chart-panel">
                 <div class="section-heading"><div><p class="eyebrow">Risk indicators</p><h3>Risk Distribution</h3><p class="dashboard-intro"><?= (int) $metrics['at_risk'] ?> students currently classified medium or high risk.</p></div></div>
                 <div class="advisor-chart-frame risk-chart-frame"><canvas id="riskDistributionChart" height="220" role="img" aria-label="Students by low, medium, high, and inconclusive status" data-values='<?= e(json_encode(array_values($metrics['distribution']))) ?>'></canvas></div>
-                <a class="admin-panel-link" href="/Ahmad/pages/risk.php?section=levels">View all risk levels</a>
+                <a class="admin-panel-link" href="/pages/risk.php?section=levels">View all risk levels</a>
             </section>
         </div>
     </div>
@@ -87,9 +87,9 @@ include __DIR__ . '/includes/header.php';
     <div class="row g-4 mt-1 admin-review-row">
         <div class="col-12">
             <section class="glass-card table-card admin-review-queue">
-                <div class="section-heading"><div><p class="eyebrow">Early review</p><h3>Students needing attention</h3><p class="dashboard-intro">Current slope, CGPA, variability, and course-failure signals.</p></div><a class="admin-panel-link" href="/Ahmad/pages/risk.php?section=levels">Open Risk Radar</a></div>
+                <div class="section-heading"><div><p class="eyebrow">Early review</p><h3>Students needing attention</h3><p class="dashboard-intro">Current slope, CGPA, variability, and course-failure signals.</p></div><a class="admin-panel-link" href="/pages/risk.php?section=levels">Open Risk Radar</a></div>
                 <?php if ($adminReviewStudents): ?><div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Student</th><th>Programme / faculty</th><th>Latest term</th><th>Risk</th><th>CGPA</th><th>Review signals</th></tr></thead><tbody>
-                    <?php foreach (array_slice($adminReviewStudents, 0, 6) as $student): ?><tr><td><a class="admin-student-link" href="/Ahmad/pages/student_profile.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></a></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><span class="badge bg-<?= e(risk_class($student['risk'])) ?>"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></span></td><td class="table-number"><?= gpa_health_markup((float) $student['latest_cgpa'], 'CGPA') ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?></td></tr><?php endforeach; ?>
+                    <?php foreach (array_slice($adminReviewStudents, 0, 6) as $student): ?><tr><td><a class="admin-student-link" href="/pages/student_profile.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></a></td><td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td><td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td><td><span class="badge bg-<?= e(risk_class($student['risk'])) ?>"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></span></td><td class="table-number"><?= gpa_health_markup((float) $student['latest_cgpa'], 'CGPA') ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?></td></tr><?php endforeach; ?>
                 </tbody></table></div><?php else: ?><p class="admin-empty-state">No students currently meet the early-review triggers.</p><?php endif; ?>
             </section>
         </div>
@@ -98,10 +98,10 @@ include __DIR__ . '/includes/header.php';
     <div class="row g-4 admin-dashboard-lower">
         <div class="col-12">
             <section class="glass-card table-card admin-recent-records">
-                <div class="section-heading"><div><p class="eyebrow">Academic data</p><h3>Recently Added Semester Records</h3><p class="dashboard-intro">Latest result entries in the system.</p></div><a class="admin-panel-link" href="/Ahmad/pages/records.php?section=gpa-history">Open GPA history</a></div>
+                <div class="section-heading"><div><p class="eyebrow">Academic data</p><h3>Recently Added Semester Records</h3><p class="dashboard-intro">Latest result entries in the system.</p></div><a class="admin-panel-link" href="/pages/records.php?section=gpa-history">Open GPA history</a></div>
                 <?php if ($recentRecords): ?>
                     <div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Student</th><th>Programme / faculty</th><th>Academic term</th><th>GPA</th><th>CGPA</th><th>Date added</th></tr></thead><tbody>
-                        <?php foreach ($recentRecords as $record): ?><tr><td><a class="admin-student-link" href="/Ahmad/pages/student_profile.php?id=<?= (int) $record['student_id'] ?>"><strong><?= e($record['name']) ?></strong><small><?= e($record['matric_no']) ?></small></a></td><td><?= e($record['programme']) ?><small><?= e($record['faculty']) ?></small></td><td><?= e($record['session_label']) ?> · Sem <?= (int) $record['semester_no'] ?></td><td><?= gpa_health_markup((float) $record['gpa'], 'Semester GPA') ?></td><td><?= gpa_health_markup((float) $record['cgpa'], 'CGPA') ?></td><td><?= e(date('d M Y', strtotime($record['created_at']))) ?></td></tr><?php endforeach; ?>
+                        <?php foreach ($recentRecords as $record): ?><tr><td><a class="admin-student-link" href="/pages/student_profile.php?id=<?= (int) $record['student_id'] ?>"><strong><?= e($record['name']) ?></strong><small><?= e($record['matric_no']) ?></small></a></td><td><?= e($record['programme']) ?><small><?= e($record['faculty']) ?></small></td><td><?= e($record['session_label']) ?> · Sem <?= (int) $record['semester_no'] ?></td><td><?= gpa_health_markup((float) $record['gpa'], 'Semester GPA') ?></td><td><?= gpa_health_markup((float) $record['cgpa'], 'CGPA') ?></td><td><?= e(date('d M Y', strtotime($record['created_at']))) ?></td></tr><?php endforeach; ?>
                     </tbody></table></div>
                 <?php else: ?><p class="admin-empty-state">No semester results have been entered yet.</p><?php endif; ?>
             </section>
@@ -109,20 +109,20 @@ include __DIR__ . '/includes/header.php';
         <div class="col-12">
             <section class="glass-card admin-data-checks">
                 <div class="section-heading"><div><p class="eyebrow">Data readiness</p><h3>Items to Review</h3></div></div>
-                <a href="/Ahmad/pages/users.php?section=student-links" class="admin-check-row"><span>Student logins without a profile link</span><strong><?= $adminCounts['unlinked_student_users'] ?></strong></a>
-                <a href="/Ahmad/pages/students.php?section=directory" class="admin-check-row"><span>Students without semester results</span><strong><?= $adminCounts['students_without_results'] ?></strong></a>
-                <a href="/Ahmad/pages/risk.php?section=levels" class="admin-check-row"><span>Students awaiting enough history for risk classification</span><strong><?= $metrics['distribution']['Inconclusive'] ?></strong></a>
-                <a href="/Ahmad/pages/courses.php?section=catalogue" class="admin-check-row"><span>Inactive courses</span><strong><?= $adminCounts['inactive_courses'] ?></strong></a>
-                <div class="admin-check-row admin-check-configure-row"><span>Risk model thresholds</span><a href="/Ahmad/pages/settings.php?section=risk-thresholds" class="btn btn-primary admin-check-configure-btn">Configure</a></div>
-                <nav class="admin-data-links" aria-label="Manage academic data"><a href="/Ahmad/pages/students.php?section=directory">Student directory</a><a href="/Ahmad/pages/courses.php?section=catalogue">Course catalogue</a></nav>
+                <a href="/pages/users.php?section=student-links" class="admin-check-row"><span>Student logins without a profile link</span><strong><?= $adminCounts['unlinked_student_users'] ?></strong></a>
+                <a href="/pages/students.php?section=directory" class="admin-check-row"><span>Students without semester results</span><strong><?= $adminCounts['students_without_results'] ?></strong></a>
+                <a href="/pages/risk.php?section=levels" class="admin-check-row"><span>Students awaiting enough history for risk classification</span><strong><?= $metrics['distribution']['Inconclusive'] ?></strong></a>
+                <a href="/pages/courses.php?section=catalogue" class="admin-check-row"><span>Inactive courses</span><strong><?= $adminCounts['inactive_courses'] ?></strong></a>
+                <div class="admin-check-row admin-check-configure-row"><span>Risk model thresholds</span><a href="/pages/settings.php?section=risk-thresholds" class="btn btn-primary admin-check-configure-btn">Configure</a></div>
+                <nav class="admin-data-links" aria-label="Manage academic data"><a href="/pages/students.php?section=directory">Student directory</a><a href="/pages/courses.php?section=catalogue">Course catalogue</a></nav>
             </section>
         </div>
     </div>
 </section>
 <?php else: ?>
 <div class="dashboard-metrics mb-4">
-    <article class="metric-card kpi-card kpi-enrolment"><img class="kpi-profile-icon" src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Total students</p><h3 data-counter="<?= $metrics['total_students'] ?>">0</h3></article>
-    <article class="metric-card kpi-card kpi-average"><img class="kpi-profile-icon" src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Average latest GPA</p><?= gpa_health_markup((float) $metrics['average_gpa'], 'Average latest GPA') ?></article>
+    <article class="metric-card kpi-card kpi-enrolment"><img class="kpi-profile-icon" src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Total students</p><h3 data-counter="<?= $metrics['total_students'] ?>">0</h3></article>
+    <article class="metric-card kpi-card kpi-average"><img class="kpi-profile-icon" src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><p>Average latest GPA</p><?= gpa_health_markup((float) $metrics['average_gpa'], 'Average latest GPA') ?></article>
     <article class="metric-card kpi-card kpi-critical risk-count-high"><p><?= risk_icon_markup('High Risk') ?>High risk</p><h3 data-counter="<?= (int) $metrics['distribution']['High Risk'] ?>">0</h3></article>
     <article class="metric-card kpi-card risk-count-medium"><p><?= risk_icon_markup('Medium Risk') ?>Medium risk</p><h3 data-counter="<?= (int) $metrics['distribution']['Medium Risk'] ?>">0</h3></article>
     <article class="metric-card kpi-card risk-count-low"><p><?= risk_icon_markup('Low Risk') ?>Low risk</p><h3 data-counter="<?= (int) $metrics['distribution']['Low Risk'] ?>">0</h3></article>
@@ -137,18 +137,18 @@ include __DIR__ . '/includes/header.php';
 <div class="row g-4 mt-1">
     <div class="col-xl-6">
         <section class="glass-card table-card advisor-attention-table">
-            <div class="section-heading"><h3>Advisor Attention Queue</h3><a href="/Ahmad/pages/risk.php?section=levels" class="btn btn-sm btn-outline-primary">Open Risk Radar</a></div>
+            <div class="section-heading"><h3>Advisor Attention Queue</h3><a href="/pages/risk.php?section=levels" class="btn btn-sm btn-outline-primary">Open Risk Radar</a></div>
             <?php if ($alerts): ?><div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Student</th><th>Latest GPA / CGPA</th><th>Risk</th><th>Review signals</th></tr></thead><tbody>
-                <?php foreach (array_slice($alerts, 0, 5) as $student): ?><tr><td><a class="admin-student-link" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></a></td><td class="table-number"><strong><?= number_format((float) $student['latest_gpa'], 2) ?></strong><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td class="advisor-attention-risk"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?></td></tr><?php endforeach; ?>
+                <?php foreach (array_slice($alerts, 0, 5) as $student): ?><tr><td><a class="admin-student-link" href="/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></a></td><td class="table-number"><strong><?= number_format((float) $student['latest_gpa'], 2) ?></strong><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td><td class="advisor-attention-risk"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></td><td><?= e(implode(' · ', $student['review_flags'])) ?></td></tr><?php endforeach; ?>
             </tbody></table></div><?php else: ?><p class="admin-empty-state">No students currently meet the review triggers.</p><?php endif; ?>
         </section>
     </div>
     <div class="col-xl-6">
         <section class="glass-card advisor-followup-dashboard">
-            <div class="section-heading"><h3>Follow-ups</h3><a class="admin-panel-link" href="/Ahmad/pages/risk.php?section=interventions">Open tracking</a></div>
+            <div class="section-heading"><h3>Follow-ups</h3><a class="admin-panel-link" href="/pages/risk.php?section=interventions">Open tracking</a></div>
             <?php if ($advisorFollowups): ?><div class="advisor-followup-list">
                 <?php foreach (array_slice($advisorFollowups, 0, 4) as $followup): $urgency = followup_urgency($followup['follow_up_date']); ?>
-                    <div class="advisor-followup-item"><div><strong><?= e($followup['student_name']) ?></strong><small><?= e($followup['matric_no']) ?> · <?= $followup['follow_up_date'] ? e(date('d M Y', strtotime($followup['follow_up_date']))) : 'No date set' ?></small></div><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><a class="btn btn-sm btn-primary" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $followup['student_id'] ?>#intervention-form">Log update</a></div>
+                    <div class="advisor-followup-item"><div><strong><?= e($followup['student_name']) ?></strong><small><?= e($followup['matric_no']) ?> · <?= $followup['follow_up_date'] ? e(date('d M Y', strtotime($followup['follow_up_date']))) : 'No date set' ?></small></div><span class="followup-count followup-count-<?= e(strtolower(str_replace(' ', '-', $urgency))) ?>"><?= e($urgency) ?></span><a class="btn btn-sm btn-primary" href="/pages/risk.php?section=interventions&amp;student_id=<?= (int) $followup['student_id'] ?>#intervention-form">Log update</a></div>
                 <?php endforeach; ?>
             </div><?php else: ?><p class="followup-empty-state">No pending follow-ups are due this week.</p><?php endif; ?>
         </section>

@@ -22,41 +22,41 @@ $customNavIcons = [
 ];
 $navIcon = static function (string $name) use ($customNavIcons): string {
     if (isset($customNavIcons[$name])) {
-        return '<span class="nav-icon nav-icon-image" aria-hidden="true"><img src="/Ahmad/assets/' . e($customNavIcons[$name]) . '?v=20261205-course-icon" alt=""></span>';
+        return '<span class="nav-icon nav-icon-image" aria-hidden="true"><img src="/assets/' . e($customNavIcons[$name]) . '?v=20261205-course-icon" alt=""></span>';
     }
     return '<span class="nav-icon nav-icon-' . e($name) . '" aria-hidden="true"></span>';
 };
 $navItems = match ($role) {
     'Admin' => [
-        ['id' => 'dashboard', 'href' => '/Ahmad/index.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
-        ['id' => 'students', 'href' => '/Ahmad/pages/students.php', 'icon' => 'students', 'label' => 'Manage Students'],
-        ['id' => 'records', 'href' => '/Ahmad/pages/records.php', 'icon' => 'records', 'label' => 'Manage Records'],
-        ['id' => 'courses', 'href' => '/Ahmad/pages/courses.php', 'icon' => 'courses', 'label' => 'Manage Courses'],
-        ['id' => 'users', 'href' => '/Ahmad/pages/users.php', 'icon' => 'users', 'label' => 'Manage Users'],
-        ['id' => 'analytics', 'href' => '/Ahmad/pages/analytics.php', 'icon' => 'analytics', 'label' => 'Analytics'],
-        ['id' => 'risk', 'href' => '/Ahmad/pages/risk.php', 'icon' => 'risk', 'label' => 'Risk Radar'],
-        ['id' => 'reports', 'href' => '/Ahmad/pages/reports.php', 'icon' => 'reports', 'label' => 'Reports'],
+        ['id' => 'dashboard', 'href' => '/index.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
+        ['id' => 'students', 'href' => '/pages/students.php', 'icon' => 'students', 'label' => 'Manage Students'],
+        ['id' => 'records', 'href' => '/pages/records.php', 'icon' => 'records', 'label' => 'Manage Records'],
+        ['id' => 'courses', 'href' => '/pages/courses.php', 'icon' => 'courses', 'label' => 'Manage Courses'],
+        ['id' => 'users', 'href' => '/pages/users.php', 'icon' => 'users', 'label' => 'Manage Users'],
+        ['id' => 'analytics', 'href' => '/pages/analytics.php', 'icon' => 'analytics', 'label' => 'Analytics'],
+        ['id' => 'risk', 'href' => '/pages/risk.php', 'icon' => 'risk', 'label' => 'Risk Radar'],
+        ['id' => 'reports', 'href' => '/pages/reports.php', 'icon' => 'reports', 'label' => 'Reports'],
     ],
     'Academic Advisor' => [
-        ['id' => 'dashboard', 'href' => '/Ahmad/index.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
-        ['id' => 'students', 'href' => '/Ahmad/pages/students.php', 'icon' => 'students', 'label' => 'Students'],
-        ['id' => 'analytics', 'href' => '/Ahmad/pages/analytics.php', 'icon' => 'analytics', 'label' => 'Analytics'],
-        ['id' => 'risk', 'href' => '/Ahmad/pages/risk.php', 'icon' => 'risk', 'label' => 'Risk Radar'],
-        ['id' => 'reports', 'href' => '/Ahmad/pages/reports.php', 'icon' => 'reports', 'label' => 'Reports'],
+        ['id' => 'dashboard', 'href' => '/index.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
+        ['id' => 'students', 'href' => '/pages/students.php', 'icon' => 'students', 'label' => 'Students'],
+        ['id' => 'analytics', 'href' => '/pages/analytics.php', 'icon' => 'analytics', 'label' => 'Analytics'],
+        ['id' => 'risk', 'href' => '/pages/risk.php', 'icon' => 'risk', 'label' => 'Risk Radar'],
+        ['id' => 'reports', 'href' => '/pages/reports.php', 'icon' => 'reports', 'label' => 'Reports'],
     ],
     'Student' => [
-        ['id' => 'dashboard', 'href' => '/Ahmad/pages/student_dashboard.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
-        ['id' => 'enrollment', 'href' => '/Ahmad/pages/enrollment.php', 'icon' => 'courses', 'label' => 'Course Registration'],
-        ['id' => 'performance', 'href' => '/Ahmad/pages/student_performance.php', 'icon' => 'performance', 'label' => 'Course Performance'],
-        ['id' => 'records', 'href' => '/Ahmad/pages/transcript.php?id=' . (int) $studentId, 'icon' => 'records', 'label' => 'Transcript'],
-        ['id' => 'risk', 'href' => '/Ahmad/pages/risk_detail.php?id=' . (int) $studentId, 'icon' => 'risk', 'label' => 'Risk Status'],
+        ['id' => 'dashboard', 'href' => '/pages/student_dashboard.php', 'icon' => 'dashboard', 'label' => 'Dashboard'],
+        ['id' => 'enrollment', 'href' => '/pages/enrollment.php', 'icon' => 'courses', 'label' => 'Course Registration'],
+        ['id' => 'performance', 'href' => '/pages/student_performance.php', 'icon' => 'performance', 'label' => 'Course Performance'],
+        ['id' => 'records', 'href' => '/pages/transcript.php?id=' . (int) $studentId, 'icon' => 'records', 'label' => 'Transcript'],
+        ['id' => 'risk', 'href' => '/pages/risk_detail.php?id=' . (int) $studentId, 'icon' => 'risk', 'label' => 'Risk Status'],
     ],
     default => [],
 };
 ?>
 <aside class="sidebar" id="sidebar">
     <a class="brand" href="<?= e(role_home()) ?>">
-        <img class="brand-logo" src="/Ahmad/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia">
+        <img class="brand-logo" src="/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia">
     </a>
     <?php if ($role === 'Student'): ?>
         <div class="sidebar-search"><input type="text" value="Student Portal" readonly></div>
@@ -71,18 +71,18 @@ $navItems = match ($role) {
                         <span class="nav-group-caret" aria-hidden="true"></span>
                     </summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/records.php?section=course-grades" class="<?= $recordSection === 'course-grades' ? 'active' : '' ?>" <?= $recordSection === 'course-grades' ? 'aria-current="page"' : '' ?>>Course Grades</a>
-                        <a href="/Ahmad/pages/records.php?section=gpa-history" class="<?= $recordSection === 'gpa-history' ? 'active' : '' ?>" <?= $recordSection === 'gpa-history' ? 'aria-current="page"' : '' ?>>GPA History Records</a>
-                        <a href="/Ahmad/pages/records.php?section=add-records" class="<?= $recordSection === 'add-records' ? 'active' : '' ?>" <?= $recordSection === 'add-records' ? 'aria-current="page"' : '' ?>>Add Sem Results and Grades</a>
+                        <a href="/pages/records.php?section=course-grades" class="<?= $recordSection === 'course-grades' ? 'active' : '' ?>" <?= $recordSection === 'course-grades' ? 'aria-current="page"' : '' ?>>Course Grades</a>
+                        <a href="/pages/records.php?section=gpa-history" class="<?= $recordSection === 'gpa-history' ? 'active' : '' ?>" <?= $recordSection === 'gpa-history' ? 'aria-current="page"' : '' ?>>GPA History Records</a>
+                        <a href="/pages/records.php?section=add-records" class="<?= $recordSection === 'add-records' ? 'active' : '' ?>" <?= $recordSection === 'add-records' ? 'aria-current="page"' : '' ?>>Add Sem Results and Grades</a>
                     </div>
                 </details>
             <?php elseif ($role === 'Admin' && $item['id'] === 'courses'): ?>
                 <details class="nav-group" name="sidebar-navigation" <?= in_array($activePage, ['courses', 'enrollment'], true) ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><?= $navIcon('courses') ?><span>Manage Courses</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/courses.php?section=catalogue" class="<?= $courseSection === 'catalogue' ? 'active' : '' ?>" <?= $courseSection === 'catalogue' ? 'aria-current="page"' : '' ?>>Course Catalogue</a>
-                        <a href="/Ahmad/pages/courses.php?section=add-course" class="<?= $courseSection === 'add-course' ? 'active' : '' ?>" <?= $courseSection === 'add-course' ? 'aria-current="page"' : '' ?>>Add Course</a>
-                        <a href="/Ahmad/pages/enrollment.php" class="<?= $activePage === 'enrollment' ? 'active' : '' ?>" <?= $activePage === 'enrollment' ? 'aria-current="page"' : '' ?>>Course Offerings</a>
+                        <a href="/pages/courses.php?section=catalogue" class="<?= $courseSection === 'catalogue' ? 'active' : '' ?>" <?= $courseSection === 'catalogue' ? 'aria-current="page"' : '' ?>>Course Catalogue</a>
+                        <a href="/pages/courses.php?section=add-course" class="<?= $courseSection === 'add-course' ? 'active' : '' ?>" <?= $courseSection === 'add-course' ? 'aria-current="page"' : '' ?>>Add Course</a>
+                        <a href="/pages/enrollment.php" class="<?= $activePage === 'enrollment' ? 'active' : '' ?>" <?= $activePage === 'enrollment' ? 'aria-current="page"' : '' ?>>Course Offerings</a>
                     </div>
                 </details>
             <?php elseif ($role === 'Admin' && $item['id'] === 'users'): ?>
@@ -93,43 +93,43 @@ $navItems = match ($role) {
                         <span class="nav-group-caret" aria-hidden="true"></span>
                     </summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/users.php?section=system-users" class="<?= $userSubsection === 'system-users' ? 'active' : '' ?>" <?= $userSubsection === 'system-users' ? 'aria-current="page"' : '' ?>>System Users</a>
-                        <a href="/Ahmad/pages/users.php?section=create-user" class="<?= $userSubsection === 'create-user' ? 'active' : '' ?>" <?= $userSubsection === 'create-user' ? 'aria-current="page"' : '' ?>>Create User</a>
-                        <a href="/Ahmad/pages/users.php?section=student-links" class="<?= $userSubsection === 'student-links' ? 'active' : '' ?>" <?= $userSubsection === 'student-links' ? 'aria-current="page"' : '' ?>>Student Links</a>
-                        <a href="/Ahmad/pages/users.php?section=advisor-assignments" class="<?= $userSubsection === 'advisor-assignments' ? 'active' : '' ?>" <?= $userSubsection === 'advisor-assignments' ? 'aria-current="page"' : '' ?>>Advisor Assignments</a>
+                        <a href="/pages/users.php?section=system-users" class="<?= $userSubsection === 'system-users' ? 'active' : '' ?>" <?= $userSubsection === 'system-users' ? 'aria-current="page"' : '' ?>>System Users</a>
+                        <a href="/pages/users.php?section=create-user" class="<?= $userSubsection === 'create-user' ? 'active' : '' ?>" <?= $userSubsection === 'create-user' ? 'aria-current="page"' : '' ?>>Create User</a>
+                        <a href="/pages/users.php?section=student-links" class="<?= $userSubsection === 'student-links' ? 'active' : '' ?>" <?= $userSubsection === 'student-links' ? 'aria-current="page"' : '' ?>>Student Links</a>
+                        <a href="/pages/users.php?section=advisor-assignments" class="<?= $userSubsection === 'advisor-assignments' ? 'active' : '' ?>" <?= $userSubsection === 'advisor-assignments' ? 'aria-current="page"' : '' ?>>Advisor Assignments</a>
                     </div>
                 </details>
             <?php elseif ($role === 'Admin' && $item['id'] === 'students'): ?>
                 <details class="nav-group" name="sidebar-navigation" <?= $activePage === 'students' ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><span class="nav-icon nav-icon-students" aria-hidden="true"></span><span>Manage Students</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/students.php?section=directory" class="<?= $studentSubsection === 'directory' ? 'active' : '' ?>" <?= $studentSubsection === 'directory' ? 'aria-current="page"' : '' ?>>Student Directory</a>
-                        <a href="/Ahmad/pages/student_form.php" class="<?= $studentSubsection === 'add-student' ? 'active' : '' ?>" <?= $studentSubsection === 'add-student' ? 'aria-current="page"' : '' ?>>Add Student</a>
+                        <a href="/pages/students.php?section=directory" class="<?= $studentSubsection === 'directory' ? 'active' : '' ?>" <?= $studentSubsection === 'directory' ? 'aria-current="page"' : '' ?>>Student Directory</a>
+                        <a href="/pages/student_form.php" class="<?= $studentSubsection === 'add-student' ? 'active' : '' ?>" <?= $studentSubsection === 'add-student' ? 'aria-current="page"' : '' ?>>Add Student</a>
                     </div>
                 </details>
             <?php elseif ($role === 'Academic Advisor' && $item['id'] === 'students'): ?>
                 <details class="nav-group" name="sidebar-navigation" <?= in_array($activePage, ['students', 'records'], true) ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><?= $navIcon('advisor-students') ?><span>Students</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/students.php?section=directory" class="<?= $activePage === 'students' ? 'active' : '' ?>" <?= $activePage === 'students' ? 'aria-current="page"' : '' ?>>Student Directory</a>
-                        <a href="/Ahmad/pages/records.php" class="<?= $activePage === 'records' ? 'active' : '' ?>" <?= $activePage === 'records' ? 'aria-current="page"' : '' ?>>Records</a>
+                        <a href="/pages/students.php?section=directory" class="<?= $activePage === 'students' ? 'active' : '' ?>" <?= $activePage === 'students' ? 'aria-current="page"' : '' ?>>Student Directory</a>
+                        <a href="/pages/records.php" class="<?= $activePage === 'records' ? 'active' : '' ?>" <?= $activePage === 'records' ? 'aria-current="page"' : '' ?>>Records</a>
                     </div>
                 </details>
             <?php elseif (in_array($role, ['Admin', 'Academic Advisor'], true) && $item['id'] === 'analytics'): ?>
                 <details class="nav-group" name="sidebar-navigation" <?= $activePage === 'analytics' ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><?= $navIcon('analytics') ?><span>Analytics</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/analytics.php?section=trends" class="<?= $analyticsSection === 'trends' ? 'active' : '' ?>" <?= $analyticsSection === 'trends' ? 'aria-current="page"' : '' ?>>Performance Trends</a>
+                        <a href="/pages/analytics.php?section=trends" class="<?= $analyticsSection === 'trends' ? 'active' : '' ?>" <?= $analyticsSection === 'trends' ? 'aria-current="page"' : '' ?>>Performance Trends</a>
                     </div>
                 </details>
             <?php elseif (in_array($role, ['Admin', 'Academic Advisor'], true) && $item['id'] === 'risk'): ?>
                 <details class="nav-group" name="sidebar-navigation" <?= $activePage === 'risk' ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><?= $navIcon('risk') ?><span>Risk Radar</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/risk.php?section=levels" class="<?= $riskSection === 'levels' ? 'active' : '' ?>" <?= $riskSection === 'levels' ? 'aria-current="page"' : '' ?>>Risk Levels</a>
-                        <?php if ($role === 'Admin'): ?><a href="/Ahmad/pages/risk.php?section=analysis" class="<?= $riskSection === 'analysis' ? 'active' : '' ?>" <?= $riskSection === 'analysis' ? 'aria-current="page"' : '' ?>>Risk Analysis</a><?php endif; ?>
+                        <a href="/pages/risk.php?section=levels" class="<?= $riskSection === 'levels' ? 'active' : '' ?>" <?= $riskSection === 'levels' ? 'aria-current="page"' : '' ?>>Risk Levels</a>
+                        <?php if ($role === 'Admin'): ?><a href="/pages/risk.php?section=analysis" class="<?= $riskSection === 'analysis' ? 'active' : '' ?>" <?= $riskSection === 'analysis' ? 'aria-current="page"' : '' ?>>Risk Analysis</a><?php endif; ?>
                         <?php if ($role === 'Academic Advisor'): ?>
-                            <a href="/Ahmad/pages/risk.php?section=interventions" class="<?= $riskSection === 'interventions' ? 'active' : '' ?>" <?= $riskSection === 'interventions' ? 'aria-current="page"' : '' ?>>Intervention Tracking</a>
+                            <a href="/pages/risk.php?section=interventions" class="<?= $riskSection === 'interventions' ? 'active' : '' ?>" <?= $riskSection === 'interventions' ? 'aria-current="page"' : '' ?>>Intervention Tracking</a>
                         <?php endif; ?>
                     </div>
                 </details>
@@ -137,8 +137,8 @@ $navItems = match ($role) {
                 <details class="nav-group" name="sidebar-navigation" <?= $activePage === 'reports' ? 'open' : '' ?>>
                     <summary class="nav-group-toggle"><?= $navIcon('reports') ?><span>Reports</span><span class="nav-group-caret" aria-hidden="true"></span></summary>
                     <div class="nav-submenu">
-                        <a href="/Ahmad/pages/reports.php?section=intervention" class="<?= $reportSection === 'intervention' ? 'active' : '' ?>" <?= $reportSection === 'intervention' ? 'aria-current="page"' : '' ?>>Intervention Report</a>
-                        <a href="/Ahmad/pages/reports.php?section=academic-summary" class="<?= $reportSection === 'academic-summary' ? 'active' : '' ?>" <?= $reportSection === 'academic-summary' ? 'aria-current="page"' : '' ?>>Academic Summary</a>
+                        <a href="/pages/reports.php?section=intervention" class="<?= $reportSection === 'intervention' ? 'active' : '' ?>" <?= $reportSection === 'intervention' ? 'aria-current="page"' : '' ?>>Intervention Report</a>
+                        <a href="/pages/reports.php?section=academic-summary" class="<?= $reportSection === 'academic-summary' ? 'active' : '' ?>" <?= $reportSection === 'academic-summary' ? 'aria-current="page"' : '' ?>>Academic Summary</a>
                     </div>
                 </details>
             <?php else: ?>
@@ -150,6 +150,6 @@ $navItems = match ($role) {
         <?php endforeach; ?>
     </nav>
     <div class="sidebar-footer">
-        <form method="post" action="/Ahmad/logout.php" class="logout-form"><?= csrf_field() ?><button class="logout-link" type="submit"><?= $navIcon('logout') ?> Sign out</button></form>
+        <form method="post" action="/logout.php" class="logout-form"><?= csrf_field() ?><button class="logout-link" type="submit"><?= $navIcon('logout') ?> Sign out</button></form>
     </div>
 </aside>

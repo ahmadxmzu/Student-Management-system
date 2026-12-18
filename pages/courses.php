@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$deleteId]);
             $_SESSION['flash'] = ['type' => 'success', 'message' => $stmt->rowCount() ? 'Course removed from the catalogue.' : 'That course was not found.'];
         }
-        redirect('/Ahmad/pages/courses.php?section=catalogue');
+        redirect('/pages/courses.php?section=catalogue');
     }
 
     $formData = [
@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute($values);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Course added to the catalogue.'];
         }
-        redirect('/Ahmad/pages/courses.php?section=catalogue');
+        redirect('/pages/courses.php?section=catalogue');
     }
     $courseSection = 'add-course';
 }
@@ -131,8 +131,8 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <div class="section-heading mb-4 course-page-heading">
     <?php if ($courseSection === 'catalogue'): ?>
-        <a href="/Ahmad/pages/courses.php?section=add-course" class="btn btn-add course-heading-add">Add Course</a>
-    <?php else: ?><a href="/Ahmad/pages/courses.php?section=catalogue" class="btn btn-cancel-student btn-icon-back" aria-label="Back to course catalogue" title="Back to course catalogue"><img src="/Ahmad/assets/arrow-left.svg?v=20261205" alt="" aria-hidden="true"></a><?php endif; ?>
+        <a href="/pages/courses.php?section=add-course" class="btn btn-add course-heading-add">Add Course</a>
+    <?php else: ?><a href="/pages/courses.php?section=catalogue" class="btn btn-cancel-student btn-icon-back" aria-label="Back to course catalogue" title="Back to course catalogue"><img src="/assets/arrow-left.svg?v=20261205" alt="" aria-hidden="true"></a><?php endif; ?>
 </div>
 
 <?php if ($flash): ?><div class="alert alert-<?= e(($flash['type'] ?? '') === 'warning' ? 'warning' : 'success') ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
@@ -153,7 +153,7 @@ include __DIR__ . '/../includes/header.php';
                 <div class="course-form-field"><label for="courseProgramme" class="form-label">Programme</label><select id="courseProgramme" name="program_id" class="form-select" data-program-select required><option value="">Select a programme</option><?php foreach ($allProgramOptions as $program): ?><option value="<?= (int) $program['id'] ?>" data-faculty-id="<?= (int) $program['faculty_id'] ?>" <?= (string) $formData['program_id'] === (string) $program['id'] ? 'selected' : '' ?>><?= e($program['program_name']) ?></option><?php endforeach; ?></select></div>
                 <div class="course-form-field"><label for="courseStatus" class="form-label">Status</label><select id="courseStatus" name="status" class="form-select"><option value="Active" <?= $formData['status'] === 'Active' ? 'selected' : '' ?>>Active</option><option value="Inactive" <?= $formData['status'] === 'Inactive' ? 'selected' : '' ?>>Inactive</option></select></div>
             </div>
-            <div class="course-form-actions"><a href="/Ahmad/pages/courses.php?section=catalogue" class="btn btn-cancel-student">Cancel</a><button class="btn btn-primary"><?= $edit ? 'Save Course Changes' : 'Add Course' ?></button></div>
+            <div class="course-form-actions"><a href="/pages/courses.php?section=catalogue" class="btn btn-cancel-student">Cancel</a><button class="btn btn-primary"><?= $edit ? 'Save Course Changes' : 'Add Course' ?></button></div>
         </form>
     </section>
 <?php else: ?>
@@ -163,14 +163,14 @@ include __DIR__ . '/../includes/header.php';
             <div class="course-filter-search"><label class="visually-hidden" for="courseSearch">Search courses</label><input id="courseSearch" type="search" name="search" class="form-control" value="<?= e($search) ?>" placeholder="Search courses"></div>
             <div><label class="form-label" for="courseFacultyFilter">Faculty</label><select id="courseFacultyFilter" name="faculty_id" class="form-select" onchange="document.getElementById('courseProgramFilter').value=''; this.form.requestSubmit()"><option value="">All faculties</option><?php foreach ($facultyOptions as $faculty): ?><option value="<?= (int) $faculty['id'] ?>" <?= $catalogFacultyId === (int) $faculty['id'] ? 'selected' : '' ?>><?= e($faculty['faculty_name']) ?></option><?php endforeach; ?></select></div>
             <div><label class="form-label" for="courseProgramFilter">Programme</label><select id="courseProgramFilter" name="program_id" class="form-select" data-program-filter onchange="this.form.requestSubmit()"><option value="">All programmes</option><?php foreach ($allProgramOptions as $program): ?><option value="<?= (int) $program['id'] ?>" data-faculty-id="<?= (int) $program['faculty_id'] ?>" <?= $catalogProgramId === (int) $program['id'] ? 'selected' : '' ?>><?= e($program['program_name']) ?></option><?php endforeach; ?></select></div>
-            <?php if ($search !== '' || $catalogFacultyId || $catalogProgramId): ?><a href="/Ahmad/pages/courses.php?section=catalogue" class="btn btn-light course-filter-reset">Reset</a><?php endif; ?>
+            <?php if ($search !== '' || $catalogFacultyId || $catalogProgramId): ?><a href="/pages/courses.php?section=catalogue" class="btn btn-light course-filter-reset">Reset</a><?php endif; ?>
         </div>
     </form>
     <section class="glass-card table-card course-catalogue-table">
         <?php if ($courses): ?>
             <div class="table-responsive"><table class="table modern-table align-middle"><thead><tr><th>Code</th><th>Course</th><th>Faculty</th><th>Programme</th><th>Credits</th><th>Status</th><th class="table-actions">Actions</th></tr></thead><tbody>
                 <?php foreach ($courses as $course): ?>
-                    <tr><td><strong class="course-code-label"><?= e($course['course_code']) ?></strong></td><td><?= e($course['course_name']) ?></td><td><?= e($course['normalized_faculty'] ?? 'Not assigned') ?></td><td><?= e($course['normalized_programme'] ?? $course['programme'] ?? 'Not assigned') ?></td><td class="table-number"><?= (int) $course['credit_hours'] ?></td><td class="course-status-text"><?= e($course['status']) ?></td><td class="table-actions"><div class="action-group"><a class="btn btn-sm btn-edit" href="/Ahmad/pages/courses.php?section=add-course&amp;edit=<?= (int) $course['id'] ?>">Edit</a><form method="post" onsubmit="return confirm('Remove this course from the catalogue?')"><?= csrf_field() ?><input type="hidden" name="section" value="catalogue"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $course['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form></div></td></tr>
+                    <tr><td><strong class="course-code-label"><?= e($course['course_code']) ?></strong></td><td><?= e($course['course_name']) ?></td><td><?= e($course['normalized_faculty'] ?? 'Not assigned') ?></td><td><?= e($course['normalized_programme'] ?? $course['programme'] ?? 'Not assigned') ?></td><td class="table-number"><?= (int) $course['credit_hours'] ?></td><td class="course-status-text"><?= e($course['status']) ?></td><td class="table-actions"><div class="action-group"><a class="btn btn-sm btn-edit" href="/pages/courses.php?section=add-course&amp;edit=<?= (int) $course['id'] ?>">Edit</a><form method="post" onsubmit="return confirm('Remove this course from the catalogue?')"><?= csrf_field() ?><input type="hidden" name="section" value="catalogue"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $course['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form></div></td></tr>
                 <?php endforeach; ?>
             </tbody></table></div>
         <?php else: ?><p class="course-empty-state"><?= $search !== '' ? 'No courses match that search.' : 'The catalogue is empty. Add a course to establish standard course details for future grade entry.' ?></p><?php endif; ?>

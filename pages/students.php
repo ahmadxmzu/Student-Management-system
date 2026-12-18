@@ -13,7 +13,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
         $stmt = db()->prepare('DELETE FROM students WHERE id = ?');
         $stmt->execute([$deleteId]);
     }
-    redirect('/Ahmad/pages/students.php?section=directory');
+    redirect('/pages/students.php?section=directory');
 }
 
 $studentSubsection = 'directory';
@@ -33,7 +33,7 @@ $semesters = db()->query('SELECT DISTINCT semester_no FROM academic_semesters OR
 include __DIR__ . '/../includes/header.php';
 ?>
 <?php if (current_user()['role'] === 'Admin'): ?>
-    <div class="d-flex justify-content-end mb-3"><a href="/Ahmad/pages/student_form.php" class="btn btn-add"><span class="btn-glyph">+</span> Add Student</a></div>
+    <div class="d-flex justify-content-end mb-3"><a href="/pages/student_form.php" class="btn btn-add"><span class="btn-glyph">+</span> Add Student</a></div>
 <?php endif; ?>
 
 <form class="glass-card filter-bar student-filter-form" method="get">
@@ -103,9 +103,9 @@ include __DIR__ . '/../includes/header.php';
                     <td><?= e($student['status']) ?></td>
                     <td class="text-end">
                         <div class="action-group">
-                            <a class="btn btn-sm btn-view" href="/Ahmad/pages/student_profile.php?id=<?= (int) $student['id'] ?>">Profile</a>
+                            <a class="btn btn-sm btn-view" href="/pages/student_profile.php?id=<?= (int) $student['id'] ?>">Profile</a>
                             <?php if (current_user()['role'] === 'Admin'): ?>
-                                <a class="btn btn-sm btn-edit" href="/Ahmad/pages/student_form.php?id=<?= (int) $student['id'] ?>">Edit</a>
+                                <a class="btn btn-sm btn-edit" href="/pages/student_form.php?id=<?= (int) $student['id'] ?>">Edit</a>
                                 <form method="post" class="inline-action-form" onsubmit="return confirm('Delete this student and all related records?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete_student"><input type="hidden" name="id" value="<?= (int) $student['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form>
                             <?php endif; ?>
                         </div>

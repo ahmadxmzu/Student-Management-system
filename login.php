@@ -52,8 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login | Student Management System</title>
-    <link href="/Ahmad/css/style.css?v=20261118-global-button-system" rel="stylesheet">
-    <link href="/Ahmad/css/editorial.css?v=20261118-global-button-system" rel="stylesheet">
+    <link href="/css/style.css?v=20261118-global-button-system" rel="stylesheet">
+    <link href="/css/editorial.css?v=20261118-global-button-system" rel="stylesheet">
     <style>
         :root {
             --login-primary: #8B1E3F;
@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: var(--login-text);
             background:
                 linear-gradient(rgba(26, 34, 38, .46), rgba(26, 34, 38, .46)),
-                url("/Ahmad/assets/ptta-building.jpg") center 56% / cover fixed;
+                url("/assets/ptta-building.jpg") center 56% / cover fixed;
             position: relative;
             overflow-x: hidden;
         }
@@ -260,7 +260,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="login-body">
 <main class="login-wrap">
     <div class="login-brand">
-        <img class="login-logo" src="/Ahmad/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia">
+        <img class="login-logo" src="/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia">
         <span>
             <strong>Academic Monitoring System</strong>
             <small>Student performance and records</small>
@@ -306,7 +306,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button class="btn btn-primary btn-lg login-submit">Login</button>
         </form>
     </section>
-    <nav class="login-legal"><a href="/Ahmad/demo.php">Explore the interactive preview</a><span><a href="/Ahmad/pages/privacy.php">Privacy</a> · <a href="/Ahmad/pages/terms.php">Terms</a></span></nav>
+    <nav class="login-legal"><a href="/demo.php">Explore the interactive preview</a><span><a href="/pages/privacy.php">Privacy</a> · <a href="/pages/terms.php">Terms</a></span></nav>
 </main>
 </body>
 </html>

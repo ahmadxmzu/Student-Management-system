@@ -12,7 +12,7 @@ $stmt->execute([$id]);
 $student = $stmt->fetch();
 
 if (!$student) {
-    redirect('/Ahmad/pages/students.php');
+    redirect('/pages/students.php');
 }
 
 $resultsStmt = db()->prepare('SELECT * FROM semester_results WHERE student_id = ? ORDER BY session_label, semester_no, id');
@@ -52,25 +52,25 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <section class="student-profile-kpis" aria-label="Academic indicators">
     <article class="metric-card student-profile-kpi student-dashboard-kpi">
-        <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+        <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
         <p>Latest GPA</p>
         <h3><?= $results ? gpa_health_markup((float) $latest['gpa'], 'Latest GPA') : gpa_health_markup(null, 'Latest GPA') ?></h3>
         <?php if ($journeyGpaChange !== null): ?><small class="student-kpi-change <?= $journeyGpaChange > 0 ? 'is-up' : ($journeyGpaChange < 0 ? 'is-down' : 'is-flat') ?>"><span aria-hidden="true"><?= $journeyGpaChange > 0 ? '↑' : ($journeyGpaChange < 0 ? '↓' : '→') ?></span> <?= number_format(abs($journeyGpaChange), 1) ?>% <?= $journeyGpaChange > 0 ? 'increase' : ($journeyGpaChange < 0 ? 'decrease' : 'no change') ?> from last sem</small><?php else: ?><small><?= $results ? 'No previous term to compare' : 'Awaiting results' ?></small><?php endif; ?>
     </article>
     <article class="metric-card student-profile-kpi student-dashboard-kpi">
-        <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+        <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
         <p>Latest CGPA</p>
         <h3><?= $results ? gpa_health_markup((float) $latest['cgpa'], 'Current CGPA') : gpa_health_markup(null, 'Current CGPA') ?></h3>
         <?php if ($journeyCgpaChange !== null): ?><small class="student-kpi-change <?= $journeyCgpaChange > 0 ? 'is-up' : ($journeyCgpaChange < 0 ? 'is-down' : 'is-flat') ?>"><span aria-hidden="true"><?= $journeyCgpaChange > 0 ? '↑' : ($journeyCgpaChange < 0 ? '↓' : '→') ?></span> <?= number_format(abs($journeyCgpaChange), 1) ?>% <?= $journeyCgpaChange > 0 ? 'increase' : ($journeyCgpaChange < 0 ? 'decrease' : 'no change') ?> from last sem</small><?php else: ?><small><?= $results ? 'No previous term to compare' : 'Awaiting results' ?></small><?php endif; ?>
     </article>
     <article class="metric-card student-profile-kpi student-dashboard-kpi">
-        <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-semesters.svg?v=20261202" alt=""></span>
+        <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-semesters.svg?v=20261202" alt=""></span>
         <p>Semesters recorded</p>
         <h3><?= count($results) ?></h3>
         <small><?= count($results) === 1 ? 'term' : 'terms' ?></small>
     </article>
     <article class="metric-card student-profile-kpi student-dashboard-kpi">
-        <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/admin-kpi-failure.png" alt=""></span>
+        <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/admin-kpi-failure.png" alt=""></span>
         <p>Recorded F grades</p>
         <h3><?= $failureMetrics['total_failed_courses'] === null ? '—' : (int) $failureMetrics['total_failed_courses'] ?></h3>
         <small><?= (int) $failureMetrics['semesters_with_course_grades'] ?> semesters with course grades</small>
@@ -78,7 +78,7 @@ include __DIR__ . '/../includes/header.php';
 </section>
 
 <div class="journey-overview <?= $journeyTermFilter !== null ? 'journey-overview--filtered' : '' ?>">
-    <form method="get" action="/Ahmad/pages/student_profile.php" class="student-journey-filters" aria-label="Filter semester records">
+    <form method="get" action="/pages/student_profile.php" class="student-journey-filters" aria-label="Filter semester records">
         <input type="hidden" name="id" value="<?= (int) $id ?>">
         <div class="journey-term-filter-field">
             <label for="journeyTermFilter" class="form-label">SESSION / SEMESTER:</label>

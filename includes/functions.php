@@ -59,9 +59,6 @@ function gpa_health_markup(float|int|null $value, string $label = 'GPA'): string
 function redirect(string $path): never
 {
     if (str_starts_with($path, '/')) {
-        if (APP_BASE_PATH !== '/Ahmad' && ($path === '/Ahmad' || str_starts_with($path, '/Ahmad/'))) {
-            $path = substr($path, strlen('/Ahmad')) ?: '/';
-        }
         if (APP_BASE_PATH !== '' && $path !== APP_BASE_PATH && !str_starts_with($path, APP_BASE_PATH . '/')) {
             $path = APP_BASE_PATH . $path;
         }
@@ -78,7 +75,7 @@ function current_user(): ?array
 function require_login(): void
 {
     if (!current_user()) {
-        redirect('/Ahmad/login.php');
+        redirect('/login.php');
     }
 }
 
@@ -145,10 +142,10 @@ function followup_urgency(?string $date): string
 function role_home(): string
 {
     if ((current_user()['role'] ?? '') === 'Student') {
-        return '/Ahmad/pages/student_dashboard.php';
+        return '/pages/student_dashboard.php';
     }
 
-    return '/Ahmad/index.php';
+    return '/index.php';
 }
 
 function risk_thresholds(): array
@@ -304,7 +301,7 @@ function risk_icon_markup(string $risk): string
         'Inconclusive' => 'inconclusive',
         default => '',
     };
-    return $icon === '' ? '' : '<img class="risk-level-icon" src="/Ahmad/assets/risk-' . $icon . '.svg" alt="" aria-hidden="true">';
+    return $icon === '' ? '' : '<img class="risk-level-icon" src="/assets/risk-' . $icon . '.svg" alt="" aria-hidden="true">';
 }
 
 function risk_status_pill_markup(string $risk): string

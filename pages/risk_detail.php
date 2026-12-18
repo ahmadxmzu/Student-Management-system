@@ -12,7 +12,7 @@ $stmt->execute([$id]);
 $student = $stmt->fetch();
 
 if (!$student) {
-    redirect('/Ahmad/pages/risk.php');
+    redirect('/pages/risk.php');
 }
 
 $resultsStmt = db()->prepare('SELECT * FROM semester_results WHERE student_id = ? ORDER BY session_label, semester_no, id');
@@ -73,7 +73,7 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <section class="glass-card risk-detail-hero">
     <header class="transcript-institutional-header risk-status-institutional-header">
-        <img src="/Ahmad/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
+        <img src="/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
         <h2>UNIVERSITI TUN HUSSEIN ONN MALAYSIA</h2>
         <h3>STUDENT RISK STATUS</h3>
     </header>
@@ -93,25 +93,25 @@ include __DIR__ . '/../includes/header.php';
                 <div><span>Email</span><strong><?= e($student['email'] ?: 'Not recorded') ?></strong></div>
             </div>
         </div>
-        <?php if (current_user()['role'] === 'Academic Advisor'): ?><a class="btn btn-primary btn-strong-action risk-detail-intervention-link" href="/Ahmad/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start student follow-up</a><?php endif; ?>
+        <?php if (current_user()['role'] === 'Academic Advisor'): ?><a class="btn btn-primary btn-strong-action risk-detail-intervention-link" href="/pages/risk.php?section=interventions&amp;student_id=<?= (int) $student['id'] ?>#intervention-form">Start student follow-up</a><?php endif; ?>
     </div>
 </section>
 
 <?php if ($isStudent): ?>
     <section class="student-profile-kpis student-risk-context-kpis" aria-label="Academic risk context">
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
             <p>Latest GPA</p>
             <h3><?= $hasResults ? gpa_health_markup((float) $latest['gpa'], 'Latest GPA') : gpa_health_markup(null, 'Latest GPA') ?></h3>
             <?php if ($latestGpaChange !== null): ?><small class="student-kpi-change <?= $latestGpaChange > 0 ? 'is-up' : ($latestGpaChange < 0 ? 'is-down' : 'is-flat') ?>"><span aria-hidden="true"><?= $latestGpaChange > 0 ? '↑' : ($latestGpaChange < 0 ? '↓' : '→') ?></span> <?= number_format(abs($latestGpaChange), 1) ?>% <?= $latestGpaChange > 0 ? 'increase' : ($latestGpaChange < 0 ? 'decrease' : 'no change') ?> from last sem</small><?php else: ?><small><?= $hasResults ? 'No previous term to compare' : 'Awaiting results' ?></small><?php endif; ?>
         </article>
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-semesters.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-semesters.svg?v=20261202" alt=""></span>
             <p>Semesters recorded</p>
             <h3><?= count($results) ?></h3>
         </article>
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/admin-kpi-failure.png" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/admin-kpi-failure.png" alt=""></span>
             <p>Recorded F grades</p>
             <h3><?= $failureMetrics['total_failed_courses'] === null ? 'Unavailable' : (int) $failureMetrics['total_failed_courses'] ?></h3>
             <small><?= $failureMetrics['total_failed_courses'] === null ? 'No course-grade data recorded' : 'From posted course grades' ?></small>
@@ -141,17 +141,17 @@ include __DIR__ . '/../includes/header.php';
             <h3 class="student-risk-status-value <?= e(risk_class($risk)) ?>"><?= e($risk) ?></h3>
         </article>
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
             <p>Current CGPA</p>
             <h3><?= $hasResults ? gpa_health_markup((float) $latest['cgpa'], 'Current CGPA') : gpa_health_markup(null, 'Current CGPA') ?></h3>
         </article>
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
             <p>CGPA slope</p>
             <h3><?= number_format((float) $regression['slope'], 3) ?></h3>
         </article>
         <article class="metric-card student-profile-kpi student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-semesters.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-semesters.svg?v=20261202" alt=""></span>
             <p>Semesters analysed</p>
             <h3><?= count($results) ?> / <?= $minimumSemesters ?> required</h3>
         </article>

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = db()->prepare('DELETE FROM users WHERE id = ?');
             $stmt->execute([$deleteId]);
         }
-        redirect('/Ahmad/pages/users.php?section=system-users');
+        redirect('/pages/users.php?section=system-users');
     }
 
     if (($_POST['action'] ?? '') === 'assign_advisor') {
@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $_SESSION['flash'] = ['type' => 'warning', 'message' => $error instanceof DomainException ? $error->getMessage() : 'The advisor assignment could not be saved. Check the selected accounts and try again.'];
         }
-        redirect('/Ahmad/pages/users.php?section=advisor-assignments');
+        redirect('/pages/users.php?section=advisor-assignments');
     }
 
     $id = (int) ($_POST['id'] ?? 0);
@@ -159,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $pdo->commit();
             $_SESSION['flash'] = ['type' => 'success', 'message' => $formData['role'] === 'Student' ? 'Student login and linked profile saved successfully.' : 'User account saved successfully.'];
-            redirect('/Ahmad/pages/users.php?section=' . ($formData['role'] === 'Student' ? 'student-links' : 'system-users'));
+            redirect('/pages/users.php?section=' . ($formData['role'] === 'Student' ? 'student-links' : 'system-users'));
         } catch (Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $formErrors[] = $error instanceof DomainException ? $error->getMessage() : ($error->getCode() === '23000' ? 'That username is already in use. Choose another username.' : 'The account could not be saved. Check the details and try again.');
@@ -206,8 +206,8 @@ include __DIR__ . '/../includes/header.php';
 <?php if ($flash): ?><div class="alert alert-<?= e(in_array($flash['type'] ?? '', ['success', 'warning', 'danger'], true) ? $flash['type'] : 'info') ?>" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
 <?php if ($userSubsection === 'advisor-assignments'): ?>
     <section class="report-kpi-grid advisor-assignment-kpis" aria-label="Advisor assignment totals">
-        <article class="report-kpi"><img src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Assigned students</span><strong><?= $assignedStudentCount ?></strong></article>
-        <article class="report-kpi report-kpi-risk"><img src="/Ahmad/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Unassigned students</span><strong><?= $unassignedStudentCount ?></strong></article>
+        <article class="report-kpi"><img src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Assigned students</span><strong><?= $assignedStudentCount ?></strong></article>
+        <article class="report-kpi report-kpi-risk"><img src="/assets/nav-students-profile.svg" alt="" aria-hidden="true"><span>Unassigned students</span><strong><?= $unassignedStudentCount ?></strong></article>
     </section>
     <?php if (!$advisors): ?><div class="alert alert-warning" role="status">Create an Academic Advisor account in Manage Users before assigning student profiles.</div><?php endif; ?>
     <section class="glass-card table-card user-management-panel" aria-label="Advisor assignments">
@@ -269,7 +269,7 @@ include __DIR__ . '/../includes/header.php';
             </fieldset>
             <div class="user-form-actions">
                 <button class="btn btn-primary btn-strong-action"><?= $edit ? 'Update' : 'Create' ?></button>
-                <?php if ($edit): ?><a href="/Ahmad/pages/users.php?section=create-user" class="btn btn-light">Cancel Edit</a><?php endif; ?>
+                <?php if ($edit): ?><a href="/pages/users.php?section=create-user" class="btn btn-light">Cancel Edit</a><?php endif; ?>
             </div>
         </form>
     </section>
@@ -278,7 +278,7 @@ include __DIR__ . '/../includes/header.php';
     <section class="glass-card table-card user-management-panel" aria-label="User accounts">
         <?php if (!$studentLinksView): ?>
         <div class="section-heading">
-            <a class="btn btn-primary" href="/Ahmad/pages/users.php?section=create-user">Create</a>
+            <a class="btn btn-primary" href="/pages/users.php?section=create-user">Create</a>
             <form method="get" class="user-role-filter"><input type="hidden" name="section" value="system-users"><label class="visually-hidden" for="userRoleFilter">Filter by role</label><select id="userRoleFilter" name="role" class="form-select"><option value="">All roles</option><?php foreach (['Admin', 'Academic Advisor', 'Student'] as $roleOption): ?><option value="<?= e($roleOption) ?>" <?= ($_GET['role'] ?? '') === $roleOption ? 'selected' : '' ?>><?= e($roleOption) ?></option><?php endforeach; ?></select><button class="btn btn-light">Apply</button></form>
         </div>
         <?php endif; ?>
@@ -297,12 +297,12 @@ include __DIR__ . '/../includes/header.php';
                             <td><?= e($user['username']) ?></td>
                             <td><?php if ($user['student_id'] !== null): ?><strong><?= e($user['linked_student_name'] ?? 'Linked profile') ?></strong><small><?= e($user['matric_no'] ?? '') ?></small><?php else: ?><span class="user-link-status unlinked">Not linked</span><?php endif; ?></td>
                             <td><?= $user['student_id'] !== null ? '<strong>' . e($user['linked_student_programme'] ?? 'Not recorded') . '</strong><small>' . e($user['linked_student_faculty'] ?? '') . '</small>' : '—' ?></td>
-                            <td class="table-actions"><a class="btn btn-sm btn-edit" href="/Ahmad/pages/users.php?section=create-user&amp;edit=<?= (int) $user['id'] ?>"><?= $user['student_id'] === null ? 'Link Profile' : 'Edit Link' ?></a></td>
+                            <td class="table-actions"><a class="btn btn-sm btn-edit" href="/pages/users.php?section=create-user&amp;edit=<?= (int) $user['id'] ?>"><?= $user['student_id'] === null ? 'Link Profile' : 'Edit Link' ?></a></td>
                         <?php else: ?>
                             <td><?= e($user['username']) ?></td>
                             <td><span class="role-text role-<?= e(strtolower(str_replace(' ', '-', $user['role']))) ?>"><?= e($user['role']) ?></span></td>
                             <td><?= $user['student_id'] !== null ? '<strong>' . e($user['linked_student_name'] ?? 'Student profile') . '</strong><small>' . e($user['matric_no'] ?? '') . '</small>' : '—' ?></td>
-                            <td class="table-actions"><div class="action-group"><a class="btn btn-sm btn-edit" href="/Ahmad/pages/users.php?section=create-user&amp;edit=<?= (int) $user['id'] ?>">Edit</a><?php if ((int) $user['id'] !== (int) current_user()['id']): ?><form method="post" class="inline-action-form" onsubmit="return confirm('Delete this user?')"><?= csrf_field() ?><input type="hidden" name="section" value="system-users"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $user['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form><?php endif; ?></div></td>
+                            <td class="table-actions"><div class="action-group"><a class="btn btn-sm btn-edit" href="/pages/users.php?section=create-user&amp;edit=<?= (int) $user['id'] ?>">Edit</a><?php if ((int) $user['id'] !== (int) current_user()['id']): ?><form method="post" class="inline-action-form" onsubmit="return confirm('Delete this user?')"><?= csrf_field() ?><input type="hidden" name="section" value="system-users"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $user['id'] ?>"><button class="btn btn-sm btn-delete">Delete</button></form><?php endif; ?></div></td>
                         <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>

@@ -9,7 +9,7 @@ $id = current_student_id();
 if (!$id) {
     $_SESSION = [];
     session_destroy();
-    redirect('/Ahmad/login.php');
+    redirect('/login.php');
 }
 
 $stmt = db()->prepare('SELECT * FROM students WHERE id = ?');
@@ -19,7 +19,7 @@ $student = $stmt->fetch();
 if (!$student) {
     $_SESSION = [];
     session_destroy();
-    redirect('/Ahmad/login.php');
+    redirect('/login.php');
 }
 
 $resultsStmt = db()->prepare('SELECT * FROM semester_results WHERE student_id = ? ORDER BY session_label, semester_no, id');
@@ -60,7 +60,7 @@ include __DIR__ . '/../includes/header.php';
 <div class="row g-3 mb-4 student-dashboard-kpis">
     <div class="col-sm-6 col-xl-3">
         <div class="metric-card glass-card student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
             <p>Latest semester GPA</p>
             <div class="student-kpi-value-line">
                 <h3 class="student-kpi-health-value"><?= $hasResults ? gpa_health_markup((float) $latest['gpa'], 'Latest semester GPA') : '<span class="gpa-health gpa-health-unavailable">Awaiting results</span>' ?></h3>
@@ -71,7 +71,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
     <div class="col-sm-6 col-xl-3">
         <div class="metric-card glass-card student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-gpa.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-gpa.svg?v=20261202" alt=""></span>
             <p>Cumulative GPA</p>
             <div class="student-kpi-value-line">
                 <h3 class="student-kpi-health-value"><?= $hasResults ? gpa_health_markup((float) $latest['cgpa'], 'Cumulative GPA') : '<span class="gpa-health gpa-health-unavailable">Awaiting results</span>' ?></h3>
@@ -82,7 +82,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
     <div class="col-sm-6 col-xl-3">
         <div class="metric-card glass-card student-dashboard-kpi">
-            <span class="student-kpi-icon" aria-hidden="true"><img src="/Ahmad/assets/kpi-semesters.svg?v=20261202" alt=""></span>
+            <span class="student-kpi-icon" aria-hidden="true"><img src="/assets/kpi-semesters.svg?v=20261202" alt=""></span>
             <p>Semesters recorded</p>
             <h3><?= count($results) ?></h3>
             <small><?= (int) $completedCredits ?> credit hours recorded</small>
@@ -90,7 +90,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
     <div class="col-sm-6 col-xl-3">
         <div class="metric-card glass-card student-dashboard-kpi student-dashboard-risk-kpi">
-            <span class="student-kpi-icon student-kpi-risk-icon" aria-hidden="true"><img src="/Ahmad/assets/nav-risk.png?v=20261202" alt=""></span>
+            <span class="student-kpi-icon student-kpi-risk-icon" aria-hidden="true"><img src="/assets/nav-risk.png?v=20261202" alt=""></span>
             <p>Risk status</p>
             <h3 class="risk-value risk-value-<?= e(risk_class($risk)) ?>"><?= risk_icon_markup($risk) ?><span><?= e($risk) ?></span></h3>
             <small><?= !$hasResults ? 'Awaiting results' : ($risk === 'Inconclusive' ? 'More semester history is needed to assess risk' : 'Based on your GPA and semester trend') ?></small>
@@ -143,8 +143,8 @@ include __DIR__ . '/../includes/header.php';
                 <div class="journey-empty"><strong>No results recorded yet.</strong></div>
             <?php endif; ?>
             <div class="student-dashboard-actions">
-                <a class="btn btn-primary" href="/Ahmad/pages/student_performance.php">Course Performance</a>
-                <a class="btn btn-light" href="/Ahmad/pages/transcript.php?id=<?= (int) $id ?>">Transcript</a>
+                <a class="btn btn-primary" href="/pages/student_performance.php">Course Performance</a>
+                <a class="btn btn-light" href="/pages/transcript.php?id=<?= (int) $id ?>">Transcript</a>
             </div>
         </section>
     </div>

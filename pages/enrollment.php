@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $offeringStmt->execute([$courseId, $semesterId, (string) $section, (int) current_user()['id']]);
                 $pdo->commit();
                 $_SESSION['flash'] = ['type' => 'success', 'message' => 'Course offering published for enrollment.'];
-                redirect('/Ahmad/pages/enrollment.php');
+                redirect('/pages/enrollment.php');
             } catch (PDOException $error) {
                 if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
                 if ((string) ($error->errorInfo[0] ?? '') === '23000') {
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = db()->prepare('UPDATE course_offerings SET status = ? WHERE id = ?');
             $stmt->execute([$status, $offeringId]);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Offering status updated.'];
-            redirect('/Ahmad/pages/enrollment.php');
+            redirect('/pages/enrollment.php');
         }
     } elseif (!$isAdmin && in_array($action, ['enroll', 'drop'], true)) {
         $offeringId = filter_var($_POST['offering_id'] ?? null, FILTER_VALIDATE_INT);
@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $save->execute([$studentId, $offeringId]);
                     $pdo->commit();
                     $_SESSION['flash'] = ['type' => 'success', 'message' => 'You are enrolled in ' . $offering['course_code'] . '.'];
-                    redirect('/Ahmad/pages/enrollment.php?term_id=' . (int) ($_POST['term_id'] ?? 0));
+                    redirect('/pages/enrollment.php?term_id=' . (int) ($_POST['term_id'] ?? 0));
                 } else {
                     $drop = $pdo->prepare("UPDATE course_enrollments SET status = 'Dropped', dropped_at = CURRENT_TIMESTAMP WHERE student_id = ? AND offering_id = ? AND status = 'Enrolled'");
                     $drop->execute([$studentId, $offeringId]);
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     else {
                         $pdo->commit();
                         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Course dropped successfully.'];
-                        redirect('/Ahmad/pages/enrollment.php?term_id=' . (int) ($_POST['term_id'] ?? 0));
+                        redirect('/pages/enrollment.php?term_id=' . (int) ($_POST['term_id'] ?? 0));
                     }
                 }
                 if ($pdo->inTransaction()) $pdo->rollBack();
@@ -180,7 +180,7 @@ include __DIR__ . '/../includes/header.php';
 <?php else: ?>
     <section class="glass-card enrollment-panel" aria-labelledby="studentOfferingsTitle">
         <div class="section-heading"><h3 id="studentOfferingsTitle">Available courses</h3></div>
-        <?php if ($terms): ?><form method="get" class="enrollment-term-filter enrollment-catalogue-search"><div><label for="enrollmentTerm" class="form-label">Session / semester</label><select class="form-select" id="enrollmentTerm" name="term_id" onchange="this.form.submit()"><?php foreach ($terms as $term): ?><option value="<?= (int) $term['term_id'] ?>" <?= $selectedTermId === (int) $term['term_id'] ? 'selected' : '' ?>><?= e($term['session_label']) ?> · Semester <?= (int) $term['semester_no'] ?></option><?php endforeach; ?></select></div><div><label for="courseSearch" class="form-label">Search courses</label><input class="form-control" type="search" id="courseSearch" name="course_search" value="<?= e($courseSearch) ?>" placeholder="Course code or name"></div><button class="btn btn-primary" type="submit">Search</button><?php if ($courseSearch !== ''): ?><a class="btn btn-light" href="/Ahmad/pages/enrollment.php?term_id=<?= (int) $selectedTermId ?>">Clear</a><?php endif; ?></form><?php endif; ?>
+        <?php if ($terms): ?><form method="get" class="enrollment-term-filter enrollment-catalogue-search"><div><label for="enrollmentTerm" class="form-label">Session / semester</label><select class="form-select" id="enrollmentTerm" name="term_id" onchange="this.form.submit()"><?php foreach ($terms as $term): ?><option value="<?= (int) $term['term_id'] ?>" <?= $selectedTermId === (int) $term['term_id'] ? 'selected' : '' ?>><?= e($term['session_label']) ?> · Semester <?= (int) $term['semester_no'] ?></option><?php endforeach; ?></select></div><div><label for="courseSearch" class="form-label">Search courses</label><input class="form-control" type="search" id="courseSearch" name="course_search" value="<?= e($courseSearch) ?>" placeholder="Course code or name"></div><button class="btn btn-primary" type="submit">Search</button><?php if ($courseSearch !== ''): ?><a class="btn btn-light" href="/pages/enrollment.php?term_id=<?= (int) $selectedTermId ?>">Clear</a><?php endif; ?></form><?php endif; ?>
         <?php if ($offeringRows): ?><div class="table-responsive"><table class="table modern-table align-middle enrollment-table"><thead><tr><th>Course</th><th>Credits</th><th>Section</th><th>Offering status</th><th>My status</th><th>Action</th></tr></thead><tbody>
             <?php foreach ($offeringRows as $offering): ?><tr><td><strong><?= e($offering['course_code']) ?></strong><small><?= e($offering['course_name']) ?></small></td><td><?= (int) $offering['credit_hours'] ?></td><td><?= e($offering['section_label']) ?></td><td><?= e($offering['status']) ?></td><td><?= e($offering['enrollment_status'] ?? 'Not enrolled') ?></td><td>
                 <?php if ($offering['status'] === 'Open' && $offering['enrollment_status'] !== 'Enrolled'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="enroll"><input type="hidden" name="offering_id" value="<?= (int) $offering['id'] ?>"><input type="hidden" name="term_id" value="<?= (int) $selectedTermId ?>"><button class="btn btn-sm btn-primary">Enroll</button></form>

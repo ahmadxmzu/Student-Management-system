@@ -80,7 +80,7 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <section class="glass-card student-performance-panel" aria-labelledby="studentPerformanceTitle">
     <header class="transcript-institutional-header student-performance-institutional-header">
-        <img src="/Ahmad/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
+        <img src="/assets/uthm-logo.png" alt="Universiti Tun Hussein Onn Malaysia" class="transcript-institutional-logo">
         <h2>UNIVERSITI TUN HUSSEIN ONN MALAYSIA</h2>
         <h3 id="studentPerformanceTitle">STUDENT COURSE PERFORMANCE</h3>
     </header>
@@ -112,7 +112,7 @@ include __DIR__ . '/../includes/header.php';
         <button class="btn btn-primary" type="submit" <?= !$terms ? 'disabled' : '' ?>>View</button>
     </form>
     <div class="print-toolbar student-performance-print-toolbar">
-        <button type="button" onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/Ahmad/assets/printer-print-button.png" alt="" aria-hidden="true">Print</button>
+        <button type="button" onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/assets/printer-print-button.png" alt="" aria-hidden="true">Print</button>
     </div>
 </div>
 
@@ -144,11 +144,11 @@ include __DIR__ . '/../includes/header.php';
                 </table>
             </div>
         <?php elseif ($selectedSemester !== null): ?>
-            <div class="enrollment-empty student-performance-empty"><strong>No courses are recorded for this semester.</strong><p>Check Course Registration for current offerings, or choose a different semester.</p><a class="btn btn-primary" href="/Ahmad/pages/enrollment.php">Course Registration</a></div>
+            <div class="enrollment-empty student-performance-empty"><strong>No courses are recorded for this semester.</strong><p>Check Course Registration for current offerings, or choose a different semester.</p><a class="btn btn-primary" href="/pages/enrollment.php">Course Registration</a></div>
         <?php elseif ($terms): ?>
             <div class="enrollment-empty student-performance-empty"><strong>Choose a session and semester.</strong><p>Select a term above and press View to display your courses and results.</p></div>
         <?php else: ?>
-            <div class="enrollment-empty student-performance-empty"><strong>No course records yet.</strong><p>Your enrolled courses and posted results will appear here.</p><a class="btn btn-primary" href="/Ahmad/pages/enrollment.php">Course Registration</a></div>
+            <div class="enrollment-empty student-performance-empty"><strong>No course records yet.</strong><p>Your enrolled courses and posted results will appear here.</p><a class="btn btn-primary" href="/pages/enrollment.php">Course Registration</a></div>
         <?php endif; ?>
     </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $assignmentStmt->execute([$id]);
             }
             $pdo->commit();
-            redirect('/Ahmad/pages/student_profile.php?id=' . $id);
+            redirect('/pages/student_profile.php?id=' . $id);
         } catch (Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $formErrors[] = $error->getCode() === '23000'
@@ -174,7 +174,7 @@ include __DIR__ . '/../includes/header.php';
                     </select>
                 </div>
                 <div class="student-profile-actions">
-                    <a href="/Ahmad/pages/students.php?section=directory" class="btn btn-cancel-student">Cancel</a>
+                    <a href="/pages/students.php?section=directory" class="btn btn-cancel-student">Cancel</a>
                     <button class="btn btn-primary">Save Student</button>
                 </div>
             </form>

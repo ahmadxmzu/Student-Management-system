@@ -4,11 +4,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/security.php';
 
 if (ob_get_level() === 0) {
-    // Keep existing /Ahmad references compatible while emitting URLs for the detected install path.
+    // Keep root-relative links working in both public_html and a local subfolder install.
     ob_start(static function (string $response): string {
-        $legacyPrefix = '/Ahmad/';
-        $currentPrefix = APP_BASE_PATH === '' ? '/' : rtrim(APP_BASE_PATH, '/') . '/';
-        return APP_BASE_PATH === '/Ahmad' ? $response : str_replace($legacyPrefix, $currentPrefix, $response);
+        if (APP_BASE_PATH === '') {
+            return $response;
+        }
+
+        return preg_replace_callback(
+            '~((?:href|src|action)\s*=\s*["\']|url\(\s*["\']?)(/)(?!/)~i',
+            static fn (array $match): string => $match[1] . rtrim(APP_BASE_PATH, '/') . $match[2],
+            $response
+        ) ?? $response;
     });
 }
 
@@ -32,9 +38,6 @@ if ($appUsesHttps && !$requestIsHttps) {
     $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
     if (!str_starts_with($requestUri, '/') || str_contains($requestUri, "\r") || str_contains($requestUri, "\n")) {
         $requestUri = '/';
-    }
-    if (APP_BASE_PATH !== '/Ahmad' && ($requestUri === '/Ahmad' || str_starts_with($requestUri, '/Ahmad/'))) {
-        $requestUri = substr($requestUri, strlen('/Ahmad')) ?: '/';
     }
     header('Location: ' . APP_BASE_URL . $requestUri, true, 308);
     exit;
