@@ -34,6 +34,22 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function gpa_health_markup(float|int|null $value, string $label = 'GPA'): string
+{
+    if ($value === null || !is_finite((float) $value)) {
+        return '<span class="gpa-health gpa-health-unavailable"><span class="gpa-health-value">—</span><span class="gpa-health-track" aria-hidden="true"><span class="gpa-health-fill"></span></span></span>';
+    }
+
+    $score = max(0.0, min(4.0, (float) $value));
+    $tone = $score < 2.0 ? 'low' : ($score < 3.0 ? 'mid' : 'high');
+    $width = number_format(($score / 4.0) * 100, 1, '.', '');
+    $formatted = number_format($score, 2);
+    return '<span class="gpa-health gpa-health-' . $tone . '" role="img" aria-label="' . e($label) . ' ' . $formatted . ' out of 4.00">'
+        . '<span class="gpa-health-value">' . $formatted . '</span>'
+        . '<span class="gpa-health-track" aria-hidden="true"><span class="gpa-health-fill" style="width:' . $width . '%"></span></span>'
+        . '</span>';
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . $path);
@@ -88,11 +104,18 @@ function advisor_has_student_access(int $studentId, ?int $advisorUserId = null):
     return (bool) $stmt->fetchColumn();
 }
 
-function advisor_followup_reminders(int $advisorUserId): array
+function advisor_followup_reminders(int $advisorUserId, ?int $programId = null): array
 {
     if ($advisorUserId < 1) return [];
-    $stmt = db()->prepare("SELECT il.*, s.name AS student_name, s.matric_no, s.programme FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? WHERE il.follow_up_status = 'Pending' AND il.case_status <> 'Resolved' AND (il.follow_up_date IS NULL OR il.follow_up_date <= DATE_ADD(CURRENT_DATE, INTERVAL 7 DAY)) ORDER BY il.follow_up_date IS NULL, il.follow_up_date, il.id DESC");
-    $stmt->execute([$advisorUserId]);
+    $sql = "SELECT il.*, s.name AS student_name, s.matric_no, s.programme, s.faculty FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? WHERE il.follow_up_status = 'Pending' AND il.case_status <> 'Resolved' AND (il.follow_up_date IS NULL OR il.follow_up_date <= DATE_ADD(CURRENT_DATE, INTERVAL 7 DAY))";
+    $params = [$advisorUserId];
+    if ($programId !== null && $programId > 0) {
+        $sql .= ' AND s.program_id = ?';
+        $params[] = $programId;
+    }
+    $sql .= ' ORDER BY CASE WHEN il.follow_up_date < CURRENT_DATE THEN 0 WHEN il.follow_up_date = CURRENT_DATE THEN 1 WHEN il.follow_up_date IS NOT NULL THEN 2 ELSE 3 END, il.follow_up_date, il.id DESC';
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
     return $stmt->fetchAll();
 }
 
@@ -164,7 +187,7 @@ function risk_label(float $currentCgpa, ?float $slope, int $semesterCount): stri
 
 function course_grade_failure_metrics(int $studentId): array
 {
-    $stmt = db()->prepare('SELECT sr.id AS semester_result_id, sr.semester_no, cg.id AS course_grade_id, cg.grade_point FROM semester_results sr LEFT JOIN course_grades cg ON cg.semester_result_id = sr.id WHERE sr.student_id = ? ORDER BY sr.semester_no, sr.id, cg.id');
+    $stmt = db()->prepare('SELECT sr.id AS semester_result_id, sr.semester_no, cg.id AS course_grade_id, cg.grade_point FROM semester_results sr LEFT JOIN course_grades cg ON cg.semester_result_id = sr.id WHERE sr.student_id = ? ORDER BY sr.session_label, sr.semester_no, sr.id, cg.id');
     $stmt->execute([$studentId]);
     $semesters = [];
     foreach ($stmt->fetchAll() as $row) {
@@ -258,23 +281,51 @@ function risk_class(string $risk): string
     };
 }
 
+function risk_icon_markup(string $risk): string
+{
+    $icon = match ($risk) {
+        'High Risk' => 'high',
+        'Medium Risk' => 'medium',
+        'Low Risk' => 'low',
+        'Inconclusive' => 'inconclusive',
+        default => '',
+    };
+    return $icon === '' ? '' : '<img class="risk-level-icon" src="/Ahmad/assets/risk-' . $icon . '.svg" alt="" aria-hidden="true">';
+}
+
+function risk_status_pill_markup(string $risk): string
+{
+    $icon = risk_icon_markup($risk);
+    return '<span class="badge bg-' . e(risk_class($risk)) . ' risk-analysis-status"><span class="risk-analysis-status-icon">' . $icon . '</span><span class="risk-analysis-status-text">' . e($risk) . '</span></span>';
+}
+
+function risk_legend_markup(): string
+{
+    $levels = ['Low Risk' => 'Low', 'Medium Risk' => 'Medium', 'High Risk' => 'High', 'Inconclusive' => 'Inconclusive'];
+    $items = '';
+    foreach ($levels as $risk => $label) {
+        $items .= '<span>' . risk_icon_markup($risk) . '<span>' . $label . '</span></span>';
+    }
+    return '<div class="risk-chart-legend" aria-label="Risk levels">' . $items . '</div>';
+}
+
 function latest_student_gpa(int $studentId): float
 {
-    $stmt = db()->prepare('SELECT gpa FROM semester_results WHERE student_id = ? ORDER BY semester_no DESC LIMIT 1');
+    $stmt = db()->prepare('SELECT gpa FROM semester_results WHERE student_id = ? ORDER BY session_label DESC, semester_no DESC, id DESC LIMIT 1');
     $stmt->execute([$studentId]);
     return (float) ($stmt->fetchColumn() ?: 0);
 }
 
 function latest_student_cgpa(int $studentId): float
 {
-    $stmt = db()->prepare('SELECT cgpa FROM semester_results WHERE student_id = ? ORDER BY semester_no DESC LIMIT 1');
+    $stmt = db()->prepare('SELECT cgpa FROM semester_results WHERE student_id = ? ORDER BY session_label DESC, semester_no DESC, id DESC LIMIT 1');
     $stmt->execute([$studentId]);
     return (float) ($stmt->fetchColumn() ?: 0);
 }
 
 function performance_regression(int $studentId): array
 {
-    $stmt = db()->prepare('SELECT semester_no, gpa, cgpa FROM semester_results WHERE student_id = ? ORDER BY semester_no, id');
+    $stmt = db()->prepare('SELECT semester_no, gpa, cgpa FROM semester_results WHERE student_id = ? ORDER BY session_label, semester_no, id');
     $stmt->execute([$studentId]);
     $rows = $stmt->fetchAll();
     $count = count($rows);
@@ -283,7 +334,9 @@ function performance_regression(int $studentId): array
         return ['slope' => 0.0, 'intercept' => 0.0, 'predicted_next_gpa' => 0.0, 'standard_deviation' => 0.0, 'coefficient_of_variation' => null, 'trend' => 'No Data', 'semester_count' => 0];
     }
 
-    $x = array_map(fn ($row) => (float) $row['semester_no'], $rows);
+    // Re-index each chronological academic term so semester numbers that
+    // repeat in later sessions still contribute as successive observations.
+    $x = range(1, $count);
     $y = array_map(fn ($row) => (float) $row['cgpa'], $rows);
     $meanX = array_sum($x) / $count;
     $meanY = array_sum($y) / $count;
@@ -299,7 +352,7 @@ function performance_regression(int $studentId): array
 
     $slope = $denominator > 0 ? $numerator / $denominator : 0.0;
     $intercept = $meanY - ($slope * $meanX);
-    $nextSemester = max($x) + 1;
+    $nextSemester = $count + 1;
     $predicted = max(0, min(4, $intercept + ($slope * $nextSemester)));
     $semesterGpas = array_map(fn ($row) => (float) $row['gpa'], $rows);
     $meanGpa = array_sum($semesterGpas) / $count;
@@ -369,7 +422,8 @@ function save_risk_assessment_snapshot(): int
 
     $pdo = db();
     $students = $pdo->query('SELECT id FROM students ORDER BY id')->fetchAll();
-    $insert = $pdo->prepare('INSERT INTO risk_assessments (student_id, risk_level, gpa_snapshot, failed_courses, reason, recommendation, gpa_slope, coefficient_of_variation, semester_count, review_flags, course_grade_data_available, assessed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $assessedAt = (string) $pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
+    $insert = $pdo->prepare('INSERT INTO risk_assessments (student_id, risk_level, gpa_snapshot, failed_courses, reason, recommendation, gpa_slope, coefficient_of_variation, semester_count, review_flags, course_grade_data_available, assessed_by, assessed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $thresholds = risk_thresholds();
     $assessedBy = (int) current_user()['id'];
     $pdo->beginTransaction();
@@ -397,6 +451,7 @@ function save_risk_assessment_snapshot(): int
                 json_encode($flags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 (int) $failures['has_course_grade_data'],
                 $assessedBy,
+                $assessedAt,
             ]);
         }
         $pdo->commit();
@@ -408,7 +463,7 @@ function save_risk_assessment_snapshot(): int
     return count($students);
 }
 
-function fetch_students_with_risk(?string $search = null, ?string $programme = null): array
+function fetch_students_with_risk(?string $search = null, ?string $programme = null, ?int $facultyId = null, ?int $programId = null, ?int $sessionId = null, ?int $semesterNo = null): array
 {
     $sql = 'SELECT * FROM students WHERE 1=1';
     $params = [];
@@ -429,12 +484,42 @@ function fetch_students_with_risk(?string $search = null, ?string $programme = n
         $params[] = $programme;
     }
 
+    if ($facultyId !== null && $facultyId > 0) {
+        $sql .= ' AND faculty_id = ?';
+        $params[] = $facultyId;
+    }
+    if ($programId !== null && $programId > 0) {
+        $sql .= ' AND program_id = ?';
+        $params[] = $programId;
+    }
+    if ($sessionId !== null && $sessionId > 0) {
+        $sql .= ' AND EXISTS (SELECT 1 FROM semester_results sf WHERE sf.student_id = students.id AND sf.session_id = ?';
+        $params[] = $sessionId;
+        if ($semesterNo !== null && $semesterNo > 0) {
+            $sql .= ' AND sf.semester_no = ?';
+            $params[] = $semesterNo;
+        }
+        $sql .= ')';
+    } elseif ($semesterNo !== null && $semesterNo > 0) {
+        $sql .= ' AND EXISTS (SELECT 1 FROM semester_results sf WHERE sf.student_id = students.id AND sf.semester_no = ?)';
+        $params[] = $semesterNo;
+    }
+
     $sql .= ' ORDER BY name ASC';
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
     $students = $stmt->fetchAll();
 
+    $latestTerms = [];
+    $termRows = db()->query('SELECT student_id, session_label, semester_no FROM semester_results ORDER BY student_id, session_label, semester_no, id')->fetchAll();
+    foreach ($termRows as $termRow) {
+        $latestTerms[(int) $termRow['student_id']] = $termRow;
+    }
+
     foreach ($students as &$student) {
+        $latestTerm = $latestTerms[(int) $student['id']] ?? null;
+        $student['latest_session_label'] = $latestTerm['session_label'] ?? null;
+        $student['latest_semester_no'] = $latestTerm === null ? null : (int) $latestTerm['semester_no'];
         $student['latest_gpa'] = latest_student_gpa((int) $student['id']);
         $student['latest_cgpa'] = latest_student_cgpa((int) $student['id']);
         $student['failure_metrics'] = course_grade_failure_metrics((int) $student['id']);
@@ -449,4 +534,34 @@ function fetch_students_with_risk(?string $search = null, ?string $programme = n
     }
 
     return $students;
+}
+
+function academic_faculties(): array
+{
+    return db()->query('SELECT id, faculty_name FROM faculties ORDER BY faculty_name')->fetchAll();
+}
+
+function academic_programs(?int $facultyId = null): array
+{
+    if ($facultyId !== null && $facultyId > 0) {
+        $stmt = db()->prepare('SELECT id, faculty_id, program_name FROM programs WHERE faculty_id = ? ORDER BY program_name');
+        $stmt->execute([$facultyId]);
+        return $stmt->fetchAll();
+    }
+    return db()->query('SELECT id, faculty_id, program_name FROM programs ORDER BY program_name')->fetchAll();
+}
+
+function academic_sessions(): array
+{
+    return db()->query('SELECT id, session_label FROM academic_sessions ORDER BY session_label DESC')->fetchAll();
+}
+
+function sync_academic_term(PDO $pdo, string $sessionLabel, int $semesterNo): array
+{
+    $session = $pdo->prepare('INSERT INTO academic_sessions (session_label) VALUES (?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)');
+    $session->execute([$sessionLabel]);
+    $sessionId = (int) $pdo->lastInsertId();
+    $semester = $pdo->prepare('INSERT INTO academic_semesters (session_id, semester_no) VALUES (?, ?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)');
+    $semester->execute([$sessionId, $semesterNo]);
+    return [$sessionId, (int) $pdo->lastInsertId()];
 }

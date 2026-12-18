@@ -47,44 +47,62 @@ if (current_user()['role'] === 'Academic Advisor') {
 $gradedSemesterResults = array_sum(array_map('intval', array_column($trendRows, 'graded_semester_results')));
 $allSemesterResults = array_sum(array_map('intval', array_column($trendRows, 'semester_results')));
 $trendLabels = array_map(static fn (array $row): string => $row['session_label'] . ' / S' . $row['semester_no'], $trendRows);
-$programmeTotals = [];
+$facultyAbbreviations = [
+    'Faculty of Civil Engineering and Built Environment' => 'FKAAB',
+    'Faculty of Computer Science and Information Technology' => 'FSKTM',
+    'Faculty of Electrical and Electronic Engineering' => 'FKEE',
+    'Faculty of Mechanical and Manufacturing Engineering' => 'FKMP',
+];
+$facultyTotals = [];
+foreach (academic_faculties() as $faculty) {
+    $facultyTotals[(int) $faculty['id']] = ['faculty' => (string) $faculty['faculty_name'], 'sum' => 0.0, 'count' => 0];
+}
 foreach ($students as $student) {
     if ((int) $student['regression']['semester_count'] < 1) continue;
-    $programme = trim((string) ($student['programme'] ?? '')) ?: 'Programme not recorded';
-    if (!isset($programmeTotals[$programme])) $programmeTotals[$programme] = ['sum' => 0.0, 'count' => 0];
-    $programmeTotals[$programme]['sum'] += (float) $student['latest_gpa'];
-    $programmeTotals[$programme]['count']++;
+    $facultyId = (int) ($student['faculty_id'] ?? 0);
+    if (!isset($facultyTotals[$facultyId])) continue;
+    $facultyTotals[$facultyId]['sum'] += (float) $student['latest_gpa'];
+    $facultyTotals[$facultyId]['count']++;
 }
-$programmeRows = [];
-foreach ($programmeTotals as $programme => $totals) {
-    $programmeRows[] = ['programme' => $programme, 'average_gpa' => round($totals['sum'] / $totals['count'], 2), 'students' => $totals['count']];
+$facultyRows = [];
+foreach ($facultyTotals as $totals) {
+    $facultyRows[] = [
+        'faculty' => $totals['faculty'],
+        'chart_label' => $facultyAbbreviations[$totals['faculty']] ?? $totals['faculty'],
+        'average_gpa' => $totals['count'] > 0 ? round($totals['sum'] / $totals['count'], 2) : null,
+        'students' => $totals['count'],
+    ];
 }
-usort($programmeRows, static fn (array $left, array $right): int => $right['average_gpa'] <=> $left['average_gpa']);
-$programmeRows = array_slice($programmeRows, 0, 8);
 $latestFailuresLabels = $trendLabels;
 $riskDistribution = $metrics['distribution'];
-$reportDate = date('d M Y');
 $latestInterventions = [];
 $interventionHistory = [];
 $interventionActivity = ['reached' => 0, 'discussed' => 0, 'made' => 0, 'pending' => 0];
 if ($reportSection === 'intervention') {
     if (current_user()['role'] === 'Academic Advisor') {
-        $latestStmt = db()->prepare("SELECT il.*, s.name AS student_name, s.matric_no, s.programme, u.name AS advisor_name FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY CASE il.case_status WHEN 'Open' THEN 0 WHEN 'Monitoring' THEN 1 ELSE 2 END, il.follow_up_date IS NULL, il.follow_up_date, il.created_at DESC");
+        $latestStmt = db()->prepare("SELECT il.*, s.name AS student_name, s.matric_no, s.programme, s.faculty, u.name AS advisor_name FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY CASE il.case_status WHEN 'Open' THEN 0 WHEN 'Monitoring' THEN 1 ELSE 2 END, il.follow_up_date IS NULL, il.follow_up_date, il.created_at DESC");
         $latestStmt->execute([(int) current_user()['id']]);
-        $historyStmt = db()->prepare('SELECT il.*, s.name AS student_name, s.matric_no, u.name AS advisor_name FROM intervention_log il JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY il.created_at DESC, il.id DESC');
+        $historyStmt = db()->prepare('SELECT il.*, s.name AS student_name, s.matric_no, s.programme, s.faculty, u.name AS advisor_name FROM intervention_log il JOIN students s ON s.id = il.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY il.created_at DESC, il.id DESC');
         $historyStmt->execute([(int) current_user()['id']]);
         $latestInterventions = $latestStmt->fetchAll();
         $interventionHistory = $historyStmt->fetchAll();
     } else {
-        $latestInterventions = db()->query("SELECT il.*, s.name AS student_name, s.matric_no, s.programme, u.name AS advisor_name FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY CASE il.case_status WHEN 'Open' THEN 0 WHEN 'Monitoring' THEN 1 ELSE 2 END, il.follow_up_date IS NULL, il.follow_up_date, il.created_at DESC")->fetchAll();
-        $interventionHistory = db()->query('SELECT il.*, s.name AS student_name, s.matric_no, u.name AS advisor_name FROM intervention_log il JOIN students s ON s.id = il.student_id LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY il.created_at DESC, il.id DESC')->fetchAll();
+        $latestInterventions = db()->query("SELECT il.*, s.name AS student_name, s.matric_no, s.programme, s.faculty, u.name AS advisor_name FROM intervention_log il JOIN (SELECT student_id, MAX(id) AS latest_id FROM intervention_log GROUP BY student_id) latest ON latest.latest_id = il.id JOIN students s ON s.id = il.student_id LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY CASE il.case_status WHEN 'Open' THEN 0 WHEN 'Monitoring' THEN 1 ELSE 2 END, il.follow_up_date IS NULL, il.follow_up_date, il.created_at DESC")->fetchAll();
+        $interventionHistory = db()->query('SELECT il.*, s.name AS student_name, s.matric_no, s.programme, s.faculty, u.name AS advisor_name FROM intervention_log il JOIN students s ON s.id = il.student_id LEFT JOIN users u ON u.id = il.advisor_user_id ORDER BY il.created_at DESC, il.id DESC')->fetchAll();
     }
-    foreach ($latestInterventions as $log) {
+    $studentRiskById = array_column($students, null, 'id');
+    foreach ($latestInterventions as &$log) {
+        $profile = $studentRiskById[(int) $log['student_id']] ?? [];
+        $log['latest_session_label'] = $profile['latest_session_label'] ?? null;
+        $log['latest_semester_no'] = $profile['latest_semester_no'] ?? null;
+        $log['latest_gpa'] = $profile['latest_gpa'] ?? null;
+        $log['latest_cgpa'] = $profile['latest_cgpa'] ?? null;
         if ($log['contact_status'] === 'Reached') $interventionActivity['reached']++;
         if ($log['discussion_status'] === 'Discussed') $interventionActivity['discussed']++;
         if ($log['intervention_status'] === 'Made') $interventionActivity['made']++;
         if ($log['follow_up_status'] === 'Pending' && $log['case_status'] !== 'Resolved') $interventionActivity['pending']++;
     }
+    unset($log);
 }
 
 include __DIR__ . '/../includes/header.php';
@@ -92,25 +110,16 @@ include __DIR__ . '/../includes/header.php';
 <?php if ($flash): ?>
     <div class="alert alert-<?= e($flash['type'] === 'success' ? 'success' : 'danger') ?>" role="status"><?= e($flash['message']) ?></div>
 <?php endif; ?>
-<div class="print-toolbar report-toolbar">
-    <div>
-        <p class="eyebrow mb-1">Academic monitoring · <?= e($reportDate) ?></p>
-        <h2><?= e($pageTitle) ?></h2>
-        <p class="dashboard-intro">Report based on academic records currently stored in the system.</p>
-    </div>
-    <button onclick="window.print()" class="btn btn-primary">Print / Save as PDF</button>
+<div class="print-toolbar report-toolbar report-toolbar-actions-only">
+    <button onclick="window.print()" class="btn btn-primary"><img class="print-button-icon" src="/Ahmad/assets/printer-print-button.png" alt="" aria-hidden="true">Print / Save as PDF</button>
 </div>
 
 <?php if ($reportSection === 'intervention'): ?>
-<section class="report-brief" aria-label="Intervention report scope">
-    <div><p class="eyebrow">Purpose</p><p>Prioritize advisor review using CGPA direction, current standing, and supporting indicators. These flags guide review; they do not replace academic judgment.</p></div>
-    <div class="report-period"><span>Prepared</span><strong><?= e($reportDate) ?></strong><span><?= count($students) ?> student profiles reviewed</span></div>
-</section>
 <section class="report-kpi-grid report-kpi-grid-four" aria-label="Intervention indicators">
-    <article class="report-kpi report-kpi-critical"><span>High risk</span><strong><?= count($highRisk) ?></strong><small>Priority follow-up</small></article>
-    <article class="report-kpi report-kpi-risk"><span>Medium risk</span><strong><?= count($mediumRisk) ?></strong><small>Targeted monitoring</small></article>
+    <article class="report-kpi report-kpi-critical"><span><?= risk_icon_markup('High Risk') ?>High risk</span><strong><?= count($highRisk) ?></strong><small>Priority follow-up</small></article>
+    <article class="report-kpi report-kpi-risk"><span><?= risk_icon_markup('Medium Risk') ?>Medium risk</span><strong><?= count($mediumRisk) ?></strong><small>Targeted monitoring</small></article>
     <article class="report-kpi report-kpi-failures"><span>Declining CGPA trends</span><strong><?= $decliningStudents ?></strong><small><?= $severeDeclines ?> with slope ≤ −0.50</small></article>
-    <article class="report-kpi"><span>Awaiting classification</span><strong><?= count($inconclusive) ?></strong><small>Fewer than three semesters</small></article>
+    <article class="report-kpi"><span><?= risk_icon_markup('Inconclusive') ?>Awaiting classification</span><strong><?= count($inconclusive) ?></strong><small>Fewer than three semesters</small></article>
 </section>
 
 <section class="report-kpi-grid report-contact-kpis" aria-label="Advisor follow-up activity">
@@ -135,10 +144,13 @@ include __DIR__ . '/../includes/header.php';
 <section class="glass-card table-card intervention-tracker-card">
     <div class="section-heading report-section-heading"><div><p class="eyebrow">Current tracking status</p><h3>Latest advisor follow-up by student</h3><p class="dashboard-intro">Admin view-only monitoring. Advisors enter follow-ups in Risk Radar; the most recent entry for each student determines the displayed case and follow-up status.</p></div><span class="chart-pill"><?= count($latestInterventions) ?> tracked</span></div>
     <?php if ($latestInterventions): ?>
-    <div class="table-responsive"><table class="table modern-table align-middle intervention-tracker-table"><thead><tr><th>Student</th><th>Contact</th><th>Discussion</th><th>Intervention</th><th>Next follow-up</th><th>Case</th><th>Advisor</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table modern-table align-middle intervention-tracker-table"><thead><tr><th>Student</th><th>Programme / faculty</th><th>Latest term</th><th>GPA / CGPA</th><th>Contact</th><th>Discussion</th><th>Intervention</th><th>Next follow-up</th><th>Case</th><th>Advisor</th></tr></thead><tbody>
         <?php foreach ($latestInterventions as $log): ?>
             <tr>
-                <td><strong><?= e($log['student_name']) ?></strong><small><?= e($log['matric_no']) ?> · <?= e($log['programme'] ?? '') ?></small></td>
+                <td><strong><?= e($log['student_name']) ?></strong><small><?= e($log['matric_no']) ?></small></td>
+                <td><?= e($log['programme'] ?? 'Not recorded') ?><small><?= e($log['faculty'] ?? 'Faculty not recorded') ?></small></td>
+                <td><?= $log['latest_session_label'] ? e($log['latest_session_label']) . ' · Sem ' . (int) $log['latest_semester_no'] : 'No results yet' ?></td>
+                <td><?= gpa_health_markup($log['latest_gpa'] === null ? null : (float) $log['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= $log['latest_cgpa'] === null ? '—' : number_format((float) $log['latest_cgpa'], 2) ?></small></td>
                 <td><span class="tracking-status tracking-<?= $log['contact_status'] === 'Reached' ? 'complete' : ($log['contact_status'] === 'Attempted' ? 'pending' : 'neutral') ?>"><?= e($log['contact_status']) ?></span><small><?= $log['contact_date'] ? e(date('d M Y', strtotime($log['contact_date']))) : 'No contact date' ?></small></td>
                 <td><strong><?= e($log['discussion_status']) ?></strong><?php if ($log['problems_discussed']): ?><small><?= e($log['problems_discussed']) ?></small><?php endif; ?></td>
                 <td><span class="tracking-status tracking-<?= $log['intervention_status'] === 'Made' ? 'complete' : ($log['intervention_status'] === 'Planned' ? 'pending' : 'neutral') ?>"><?= e($log['intervention_status']) ?></span><?php if ($log['intervention_details']): ?><small><?= e($log['intervention_details']) ?></small><?php endif; ?></td>
@@ -154,11 +166,12 @@ include __DIR__ . '/../includes/header.php';
 <details class="intervention-history-panel">
     <summary>View follow-up history (<?= count($interventionHistory) ?> entries)</summary>
     <?php if ($interventionHistory): ?>
-    <div class="table-responsive"><table class="table modern-table align-middle intervention-tracker-table"><thead><tr><th>Logged</th><th>Student</th><th>Contact</th><th>Problems discussed</th><th>Intervention</th><th>Follow-up / case status</th><th>Advisor notes</th><th>Advisor</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table modern-table align-middle intervention-tracker-table"><thead><tr><th>Logged</th><th>Student</th><th>Programme / faculty</th><th>Contact</th><th>Problems discussed</th><th>Intervention</th><th>Follow-up / case status</th><th>Advisor notes</th><th>Advisor</th></tr></thead><tbody>
         <?php foreach ($interventionHistory as $log): ?>
             <tr>
                 <td><?= e(date('d M Y', strtotime($log['created_at']))) ?></td>
                 <td><strong><?= e($log['student_name']) ?></strong><small><?= e($log['matric_no']) ?></small></td>
+                <td><?= e($log['programme'] ?? 'Not recorded') ?><small><?= e($log['faculty'] ?? 'Faculty not recorded') ?></small></td>
                 <td><?= e($log['contact_status']) ?><small><?= $log['contact_date'] ? e(date('d M Y', strtotime($log['contact_date']))) : 'No contact date' ?></small></td>
                 <td><?= e($log['discussion_status']) ?><?php if ($log['problems_discussed']): ?><small><?= e($log['problems_discussed']) ?></small><?php endif; ?></td>
                 <td><?= e($log['intervention_status']) ?><?php if ($log['intervention_details']): ?><small><?= e($log['intervention_details']) ?></small><?php endif; ?></td>
@@ -180,7 +193,7 @@ include __DIR__ . '/../includes/header.php';
     <?php if ($interventionStudents): ?>
     <div class="table-responsive">
         <table class="table modern-table align-middle intervention-table">
-            <thead><tr><th>Priority / student</th><th>Programme</th><th>Latest GPA / CGPA</th><th>CGPA slope</th><th>Latest F grades</th><th>GPA CV</th><th>Suggested follow-up</th></tr></thead>
+            <thead><tr><th>Priority / student</th><th>Programme / faculty</th><th>Latest term</th><th>Latest GPA / CGPA</th><th>CGPA slope</th><th>Latest F grades</th><th>GPA CV</th><th>Suggested follow-up</th></tr></thead>
             <tbody>
             <?php foreach ($interventionStudents as $student): ?>
                 <?php
@@ -193,9 +206,10 @@ include __DIR__ . '/../includes/header.php';
                     $signals = $student['review_flags'];
                 ?>
                 <tr>
-                    <td><div class="intervention-student"><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= $riskIsHigh ? 'High priority' : ($student['risk'] === 'Medium Risk' ? 'Monitor' : 'Review flag') ?></span><a href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?> · <?= e($student['risk']) ?></small></a></div></td>
-                    <td><?= e($student['programme'] ?? 'Not recorded') ?></td>
-                    <td><strong><?= number_format((float) $student['latest_gpa'], 2) ?></strong><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
+                    <td><div class="intervention-student"><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= $riskIsHigh ? 'High priority' : ($student['risk'] === 'Medium Risk' ? 'Monitor' : 'Review flag') ?></span><a href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>"><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?> · <?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></small></a></div></td>
+                    <td><?= e($student['programme'] ?? 'Not recorded') ?><small><?= e($student['faculty'] ?? 'Faculty not recorded') ?></small></td>
+                    <td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td>
+                    <td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
                     <td><strong class="<?= $slope < 0 ? 'report-negative-slope' : 'report-positive-slope' ?>"><?= $slope > 0 ? '+' : '' ?><?= number_format($slope, 3) ?></strong><small><?= e($student['regression']['trend']) ?> · <?= (int) $student['regression']['semester_count'] ?> semesters</small></td>
                     <td><?= $student['failed_courses'] === null ? 'No course grades' : (int) $student['failed_courses'] ?></td>
                     <td><?= $variability === null ? '—' : number_format((float) $variability, 1) . '%' ?><small><?= $variability === null ? 'Not available' : ($variability >= 25 ? 'Elevated' : 'Below threshold') ?></small></td>
@@ -218,8 +232,8 @@ include __DIR__ . '/../includes/header.php';
 <section class="report-kpi-grid" aria-label="Academic summary indicators">
     <article class="report-kpi"><span>Student profiles</span><strong><?= (int) $metrics['total_students'] ?></strong><small>All programmes</small></article>
     <article class="report-kpi"><span>Average latest GPA</span><strong><?= number_format((float) $metrics['average_gpa'], 2) ?><small> / 4.00</small></strong><small>Latest recorded terms</small></article>
-    <article class="report-kpi report-kpi-risk"><span>Medium or high risk</span><strong><?= (int) $metrics['at_risk'] ?></strong><small>Students for review</small></article>
-    <article class="report-kpi report-kpi-failures"><span>Awaiting history</span><strong><?= count($inconclusive) ?></strong><small>Fewer than three semesters</small></article>
+    <article class="report-kpi report-kpi-risk"><span><?= risk_icon_markup('Medium Risk') ?><?= risk_icon_markup('High Risk') ?>Medium or high risk</span><strong><?= (int) $metrics['at_risk'] ?></strong><small>Students for review</small></article>
+    <article class="report-kpi report-kpi-failures"><span><?= risk_icon_markup('Inconclusive') ?>Awaiting history</span><strong><?= count($inconclusive) ?></strong><small>Fewer than three semesters</small></article>
 </section>
 <div class="report-chart-grid report-academic-charts">
     <section class="glass-card chart-card report-chart-panel">
@@ -237,24 +251,23 @@ include __DIR__ . '/../includes/header.php';
         <div class="chart-canvas-shell report-chart-frame"><canvas id="failureBySemesterChart" height="190" role="img" aria-label="Failed course counts by academic semester" data-label-prefix="" data-labels='<?= e(json_encode($latestFailuresLabels)) ?>' data-values='<?= e(json_encode(array_map('intval', array_column($trendRows, 'failures')))) ?>'></canvas></div>
     </section>
     <section class="glass-card chart-card report-chart-panel">
-        <div class="chart-card-header"><div><p class="eyebrow">Programme comparison</p><h3>Latest GPA by programme</h3><small class="chart-subtitle">Average of each student's latest recorded GPA. Showing up to eight programmes.</small></div><span class="chart-pill">Scale 0–4</span></div>
-        <div class="chart-canvas-shell report-chart-frame"><canvas id="programmeGpaChart" height="190" role="img" aria-label="Average latest GPA by programme" data-labels='<?= e(json_encode(array_column($programmeRows, 'programme'))) ?>' data-values='<?= e(json_encode(array_map('floatval', array_column($programmeRows, 'average_gpa')))) ?>'></canvas></div>
+        <div class="chart-card-header"><div><p class="eyebrow">Faculty comparison</p><h3>Latest GPA by faculty</h3><small class="chart-subtitle">Average of each student's latest recorded GPA by faculty.</small></div><span class="chart-pill">Scale 0–4</span></div>
+        <div class="chart-canvas-shell report-chart-frame"><canvas id="programmeGpaChart" height="190" role="img" aria-label="Average latest GPA by faculty" data-labels='<?= e(json_encode(array_column($facultyRows, 'chart_label'))) ?>' data-values='<?= e(json_encode(array_column($facultyRows, 'average_gpa'))) ?>'></canvas></div>
     </section>
 </div>
 <section class="glass-card table-card report-queue-card">
     <div class="section-heading report-section-heading"><div><p class="eyebrow">Student-level view</p><h3>Academic Monitoring Summary</h3><p class="dashboard-intro">Open a student’s risk details to review the trajectory and supporting indicators.</p></div><span class="chart-pill"><?= count($students) ?> students</span></div>
-    <div class="table-responsive">
-        <table class="table modern-table align-middle intervention-table">
-            <thead><tr><th>Student</th><th>Programme</th><th>Latest GPA / CGPA</th><th>CGPA slope</th><th>Latest F grades</th><th>Risk</th><th>Review</th></tr></thead>
+    <div class="table-responsive academic-monitoring-table-wrap">
+        <table class="table modern-table align-middle academic-monitoring-table">
+            <thead><tr><th>Student</th><th>Programme / faculty</th><th>GPA / CGPA</th><th>Trend / failures</th><th>Risk</th><th>Action</th></tr></thead>
             <tbody>
             <?php foreach ($students as $student): ?>
                 <tr>
-                    <td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small></td>
-                    <td><?= e($student['programme'] ?? 'Not recorded') ?></td>
-                    <td><strong><?= number_format((float) $student['latest_gpa'], 2) ?></strong><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
-                    <td><strong><?= (float) $student['regression']['slope'] > 0 ? '+' : '' ?><?= number_format((float) $student['regression']['slope'], 3) ?></strong><small><?= e($student['regression']['trend']) ?></small></td>
-                    <td><?= $student['failed_courses'] === null ? 'No course grades' : (int) $student['failed_courses'] ?></td>
-                    <td><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= e($student['risk']) ?></span></td>
+                    <td><strong><?= e($student['name']) ?></strong><small><?= e($student['matric_no']) ?></small><small><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></small></td>
+                    <td><?= e($student['programme'] ?? 'Not recorded') ?><small><?= e($student['faculty'] ?? 'Faculty not recorded') ?></small></td>
+                    <td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
+                    <td><strong><?= (float) $student['regression']['slope'] > 0 ? '+' : '' ?><?= number_format((float) $student['regression']['slope'], 3) ?></strong><small><?= e($student['regression']['trend']) ?> · <?= $student['failed_courses'] === null ? 'No grade detail' : (int) $student['failed_courses'] . ' F grades' ?></small></td>
+                    <td><span class="risk-tag risk-tag-<?= e(risk_class($student['risk'])) ?>"><?= risk_icon_markup($student['risk']) ?><?= e($student['risk']) ?></span></td>
                     <td><a class="btn btn-sm btn-view" href="/Ahmad/pages/risk_detail.php?id=<?= (int) $student['id'] ?>">View details</a></td>
                 </tr>
             <?php endforeach; ?>

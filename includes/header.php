@@ -9,15 +9,15 @@ $activePage = $activePage ?? '';
 $appName = 'Student Management System';
 ?>
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle . ' | ' . $appName) ?></title>
     <link href="/Ahmad/css/style.css?v=20261121-advisor-assignment" rel="stylesheet">
-    <link href="/Ahmad/css/editorial.css?v=20261121-risk-analytics" rel="stylesheet">
+    <link href="/Ahmad/css/editorial.css?v=20261218-admin-configure-row" rel="stylesheet">
 </head>
-<body>
+<body class="<?= e($bodyClass ?? '') ?>">
 <div class="app-shell">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <main class="main-content">
@@ -26,8 +26,7 @@ $appName = 'Student Management System';
                 <span class="plain-icon plain-icon-menu"></span>
             </button>
             <div class="page-heading">
-                <p class="eyebrow mb-1">UTHM · Academic monitoring</p>
-                <h1 class="page-title mb-0"><?= e($pageTitle) ?></h1>
+                <h1 id="pageTitle" class="page-title mb-0"><?= e($pageTitle) ?></h1>
             </div>
             <div class="topbar-actions">
                 <div class="user-chip">
@@ -40,3 +39,5 @@ $appName = 'Student Management System';
             </div>
         </nav>
         <section class="content-area">
+
+

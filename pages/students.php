@@ -20,48 +20,50 @@ $studentSubsection = 'directory';
 $pageTitle = 'Student Directory';
 $activePage = 'students';
 $search = trim($_GET['search'] ?? '');
-$programme = trim($_GET['programme'] ?? '');
-$students = fetch_students_with_risk($search ?: null, $programme ?: null);
-if (current_user()['role'] === 'Academic Advisor') {
-    $programmeStmt = db()->prepare('SELECT DISTINCT s.programme FROM students s JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY s.programme');
-    $programmeStmt->execute([(int) current_user()['id']]);
-    $programmes = $programmeStmt->fetchAll();
-} else {
-    $programmes = db()->query('SELECT DISTINCT programme FROM students ORDER BY programme')->fetchAll();
-}
+$facultyId = filter_var($_GET['faculty_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$programId = filter_var($_GET['program_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$sessionId = filter_var($_GET['session_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$semesterNo = filter_var($_GET['semester_no'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$students = fetch_students_with_risk($search ?: null, null, $facultyId, $programId, $sessionId, $semesterNo);
+$faculties = academic_faculties();
+$programmes = academic_programs();
+$sessions = academic_sessions();
+$semesters = db()->query('SELECT DISTINCT semester_no FROM academic_semesters ORDER BY semester_no')->fetchAll();
 
 include __DIR__ . '/../includes/header.php';
 ?>
-<div class="section-heading mb-4">
-    <div>
-        <p class="eyebrow">Student records</p>
-        <h2>Student Management</h2>
-    </div>
-    <?php if (current_user()['role'] === 'Admin'): ?>
-        <a href="/Ahmad/pages/student_form.php" class="btn btn-add"><span class="btn-glyph">+</span> Add Student</a>
-    <?php endif; ?>
-</div>
+<?php if (current_user()['role'] === 'Admin'): ?>
+    <div class="d-flex justify-content-end mb-3"><a href="/Ahmad/pages/student_form.php" class="btn btn-add"><span class="btn-glyph">+</span> Add Student</a></div>
+<?php endif; ?>
 
 <form class="glass-card filter-bar student-filter-form" method="get">
     <input type="hidden" name="section" value="directory">
-    <div class="row g-3 align-items-end">
-        <div class="col-md-6">
-            <label class="form-label">Search student</label>
-            <input type="search" name="search" value="<?= e($search) ?>" class="form-control" placeholder="Name, matric number, or email">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Programme</label>
-            <select name="programme" class="form-select">
-                <option value="">All programmes</option>
-                <?php foreach ($programmes as $row): ?>
-                    <option value="<?= e($row['programme']) ?>" <?= $programme === $row['programme'] ? 'selected' : '' ?>><?= e($row['programme']) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-md-2 d-grid">
-            <button class="btn btn-filter-students">Filter</button>
-        </div>
+    <div class="student-filter-field student-filter-search">
+        <label for="studentSearch" class="form-label">Search student</label>
+        <div class="student-search-control"><input id="studentSearch" type="search" name="search" value="<?= e($search) ?>" class="form-control" placeholder="Name or matric number"><button type="submit" class="btn btn-search-students">Search</button></div>
     </div>
+    <div class="student-filter-field">
+        <label for="studentFaculty" class="form-label">Faculty</label>
+        <select id="studentFaculty" name="faculty_id" class="form-select"><option value="">All faculties</option><?php foreach ($faculties as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $facultyId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['faculty_name']) ?></option><?php endforeach; ?></select>
+    </div>
+    <div class="student-filter-field">
+        <label for="studentProgram" class="form-label">Programme</label>
+        <select id="studentProgram" name="program_id" class="form-select" data-program-filter>
+            <option value="">All programmes</option>
+            <?php foreach ($programmes as $row): ?>
+                <option value="<?= (int) $row['id'] ?>" data-faculty-id="<?= (int) $row['faculty_id'] ?>" <?= $programId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['program_name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="student-filter-field">
+        <label for="studentSession" class="form-label">Session</label>
+        <select id="studentSession" name="session_id" class="form-select"><option value="">All sessions</option><?php foreach ($sessions as $row): ?><option value="<?= (int) $row['id'] ?>" <?= $sessionId === (int) $row['id'] ? 'selected' : '' ?>><?= e($row['session_label']) ?></option><?php endforeach; ?></select>
+    </div>
+    <div class="student-filter-field student-filter-semester">
+        <label for="studentSemester" class="form-label">Semester</label>
+        <select id="studentSemester" name="semester_no" class="form-select"><option value="">All</option><?php foreach ($semesters as $row): ?><option value="<?= (int) $row['semester_no'] ?>" <?= $semesterNo === (int) $row['semester_no'] ? 'selected' : '' ?>><?= (int) $row['semester_no'] ?></option><?php endforeach; ?></select>
+    </div>
+    <button class="btn btn-filter-students">Filter</button>
 </form>
 
 <div class="glass-card table-card mt-4">
@@ -70,9 +72,10 @@ include __DIR__ . '/../includes/header.php';
             <thead>
             <tr>
                 <th>Student</th>
-                <th>Programme</th>
-                <th>GPA Health</th>
-                <th>Risk Signal</th>
+                <th>Programme / faculty</th>
+                <th>Latest term</th>
+                <th>Latest GPA / CGPA</th>
+                <th>Risk level</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
             </tr>
@@ -89,16 +92,12 @@ include __DIR__ . '/../includes/header.php';
                             </div>
                         </div>
                     </td>
-                    <td><span class="programme-name"><?= e($student['programme']) ?></span></td>
+                    <td><?= e($student['programme']) ?><small><?= e($student['faculty']) ?></small></td>
+                    <td><?= $student['latest_session_label'] ? e($student['latest_session_label']) . ' · Sem ' . (int) $student['latest_semester_no'] : 'No results yet' ?></td>
+                    <td><?= gpa_health_markup((float) $student['latest_gpa'], 'Latest GPA') ?><small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?></small></td>
                     <td>
-                        <div class="progress slim">
-                            <div class="progress-bar bg-<?= e(risk_class($student['risk'])) ?>" style="width: <?= min(100, ((float) $student['latest_gpa'] / 4) * 100) ?>%"></div>
-                        </div>
-                        <small>CGPA <?= number_format((float) $student['latest_cgpa'], 2) ?> · m <?= number_format((float) $student['regression']['slope'], 3) ?></small>
-                    </td>
-                    <td>
-                        <span class="status-badge bg-<?= e(risk_class($student['risk'])) ?>">
-                            <span class="risk-dot <?= e(risk_class($student['risk'])) ?>"></span><?= e($student['risk']) ?>
+                        <span class="risk-plain-label risk-plain-label-<?= e(risk_class($student['risk'])) ?>">
+                            <?= risk_icon_markup($student['risk']) ?><span><?= e($student['risk']) ?></span>
                         </span>
                     </td>
                     <td><?= e($student['status']) ?></td>

@@ -5,76 +5,63 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_role(['Admin', 'Academic Advisor']);
 
-$analyticsSection = (string) ($_GET['section'] ?? 'overview');
-if (!in_array($analyticsSection, ['overview', 'trends'], true)) $analyticsSection = 'overview';
-$pageTitle = $analyticsSection === 'trends' ? 'Performance Trends' : 'Analytics Overview';
+$analyticsSection = 'trends';
+$pageTitle = 'Performance Trends';
 $activePage = 'analytics';
 $metrics = dashboard_metrics();
 $gradeStatsJoin = 'LEFT JOIN (SELECT semester_result_id, COUNT(*) AS course_rows, SUM(CASE WHEN grade_point <= 0 THEN 1 ELSE 0 END) AS failure_count FROM course_grades GROUP BY semester_result_id) grade_stats ON grade_stats.semester_result_id = sr.id';
 if (current_user()['role'] === 'Academic Advisor') {
     $trendStmt = db()->prepare('SELECT sr.semester_no, ROUND(AVG(sr.gpa), 2) AS avg_gpa, COALESCE(ROUND(100 * STDDEV_POP(sr.gpa) / NULLIF(AVG(sr.gpa), 0), 2), 0) AS variability, SUM(COALESCE(grade_stats.failure_count, 0)) AS failures, COUNT(sr.id) AS semester_results, SUM(CASE WHEN grade_stats.course_rows > 0 THEN 1 ELSE 0 END) AS graded_semester_results FROM semester_results sr JOIN advisor_student_assignments asa ON asa.student_id = sr.student_id ' . $gradeStatsJoin . ' WHERE asa.advisor_user_id = ? GROUP BY sr.semester_no ORDER BY sr.semester_no');
     $trendStmt->execute([(int) current_user()['id']]);
-    $programmeStmt = db()->prepare('SELECT s.programme, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? GROUP BY s.programme ORDER BY avg_gpa DESC');
+    $programmeStmt = db()->prepare("SELECT s.programme, COALESCE(NULLIF(f.faculty_name, ''), NULLIF(s.faculty, ''), 'Faculty not assigned') AS faculty, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id LEFT JOIN faculties f ON f.id = s.faculty_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? GROUP BY s.programme, COALESCE(NULLIF(f.faculty_name, ''), NULLIF(s.faculty, ''), 'Faculty not assigned') ORDER BY faculty, s.programme");
     $programmeStmt->execute([(int) current_user()['id']]);
+    $facultyGpaStmt = db()->prepare('SELECT f.faculty_name AS faculty, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM faculties f LEFT JOIN students s ON s.faculty_id = f.id LEFT JOIN advisor_student_assignments asa ON asa.student_id = s.id AND asa.advisor_user_id = ? LEFT JOIN semester_results sr ON sr.student_id = s.id AND asa.student_id IS NOT NULL GROUP BY f.id, f.faculty_name ORDER BY f.faculty_name');
+    $facultyGpaStmt->execute([(int) current_user()['id']]);
     $trendRows = $trendStmt->fetchAll();
     $programmes = $programmeStmt->fetchAll();
+    $facultyGpas = $facultyGpaStmt->fetchAll();
 } else {
     $trendRows = db()->query('SELECT sr.semester_no, ROUND(AVG(sr.gpa), 2) AS avg_gpa, COALESCE(ROUND(100 * STDDEV_POP(sr.gpa) / NULLIF(AVG(sr.gpa), 0), 2), 0) AS variability, SUM(COALESCE(grade_stats.failure_count, 0)) AS failures, COUNT(sr.id) AS semester_results, SUM(CASE WHEN grade_stats.course_rows > 0 THEN 1 ELSE 0 END) AS graded_semester_results FROM semester_results sr ' . $gradeStatsJoin . ' GROUP BY sr.semester_no ORDER BY sr.semester_no')->fetchAll();
-    $programmes = db()->query('SELECT s.programme, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id GROUP BY s.programme ORDER BY avg_gpa DESC')->fetchAll();
+    $programmes = db()->query("SELECT s.programme, COALESCE(NULLIF(f.faculty_name, ''), NULLIF(s.faculty, ''), 'Faculty not assigned') AS faculty, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id LEFT JOIN faculties f ON f.id = s.faculty_id GROUP BY s.programme, COALESCE(NULLIF(f.faculty_name, ''), NULLIF(s.faculty, ''), 'Faculty not assigned') ORDER BY faculty, s.programme")->fetchAll();
+    $facultyGpas = db()->query('SELECT f.faculty_name AS faculty, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM faculties f LEFT JOIN students s ON s.faculty_id = f.id LEFT JOIN semester_results sr ON sr.student_id = s.id GROUP BY f.id, f.faculty_name ORDER BY f.faculty_name')->fetchAll();
+}
+$selectedProgramme = trim((string) ($_GET['programme'] ?? ''));
+$programmeNames = array_column($programmes, 'programme');
+if (!in_array($selectedProgramme, $programmeNames, true)) $selectedProgramme = (string) ($programmeNames[0] ?? '');
+$programmeTrendRows = [];
+if ($analyticsSection === 'trends' && $selectedProgramme !== '') {
+    if (current_user()['role'] === 'Academic Advisor') {
+        $programmeTrendStmt = db()->prepare('SELECT sr.session_label, sr.semester_no, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? AND s.programme = ? GROUP BY sr.session_label, sr.semester_no ORDER BY sr.session_label, sr.semester_no');
+        $programmeTrendStmt->execute([(int) current_user()['id'], $selectedProgramme]);
+    } else {
+        $programmeTrendStmt = db()->prepare('SELECT sr.session_label, sr.semester_no, ROUND(AVG(sr.gpa), 2) AS avg_gpa FROM semester_results sr JOIN students s ON s.id = sr.student_id WHERE s.programme = ? GROUP BY sr.session_label, sr.semester_no ORDER BY sr.session_label, sr.semester_no');
+        $programmeTrendStmt->execute([$selectedProgramme]);
+    }
+    $programmeTrendRows = $programmeTrendStmt->fetchAll();
 }
 $gradedSemesterResults = array_sum(array_map('intval', array_column($trendRows, 'graded_semester_results')));
 $allSemesterResults = array_sum(array_map('intval', array_column($trendRows, 'semester_results')));
 
 include __DIR__ . '/../includes/header.php';
 ?>
-<div class="section-heading mb-4">
-    <div>
-        <p class="eyebrow">Academic performance</p>
-        <h2><?= e($pageTitle) ?></h2>
-        <p class="dashboard-intro">A clear view of student outcomes across recorded semesters.</p>
-    </div>
-    <a class="chart-pill" href="/Ahmad/pages/risk.php?section=levels">Open Risk Radar</a>
-</div>
-
-<?php if ($analyticsSection === 'overview'): ?>
-<div class="row g-3 mb-4 analytics-metrics">
-    <div class="col-sm-6 col-xl-3"><div class="metric-card glass-card dashboard-stat stat-academic"><p>Average GPA</p><h3><?= number_format((float) $metrics['average_gpa'], 2) ?><small> / 4.00</small></h3></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="metric-card glass-card dashboard-stat stat-students"><p>Students</p><h3><?= (int) $metrics['total_students'] ?></h3></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="metric-card glass-card dashboard-stat stat-risk"><p>Students at risk</p><h3><?= (int) $metrics['at_risk'] ?></h3></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="metric-card glass-card dashboard-stat stat-semester"><p>Semesters recorded</p><h3><?= count($trendRows) ?></h3></div></div>
-</div>
-<div class="row g-4">
-    <div class="col-xl-8">
-        <div class="glass-card chart-card chart-card-featured">
-            <div class="chart-card-header"><div><p class="eyebrow">Semester overview</p><h3>Average GPA</h3><small class="chart-subtitle">Average GPA across recorded semesters.</small></div><span class="chart-pill">Scale 0–4</span></div>
-            <div class="chart-canvas-shell chart-line-shell"><canvas id="gpaTrendChart" height="240" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'avg_gpa'))) ?>'></canvas></div>
-        </div>
-    </div>
-    <div class="col-xl-4">
-        <div class="glass-card chart-card">
-            <div class="chart-card-header"><div><p class="eyebrow">Risk distribution</p><h3>Student risk levels</h3><small class="chart-subtitle">Current classifications across the student body.</small></div></div>
-            <div class="chart-canvas-shell chart-donut-shell"><canvas id="riskDistributionChart" height="240" data-values='<?= e(json_encode(array_values($metrics['distribution']))) ?>'></canvas></div>
-            <a class="panel-text-link" href="/Ahmad/pages/risk.php?section=levels">Review risk levels</a>
-        </div>
-    </div>
-</div>
-<?php else: ?>
-<div class="glass-card chart-card chart-card-featured">
-    <div class="chart-card-header"><div><p class="eyebrow">Longitudinal view</p><h3>GPA Growth Indicator</h3><small class="chart-subtitle">Average semester GPA trend across recorded academic history.</small></div><span class="chart-pill">Line trend</span></div>
-    <div class="chart-canvas-shell chart-line-shell"><canvas id="gpaTrendChart" height="260" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'avg_gpa'))) ?>'></canvas></div>
-</div>
-<div class="row g-4 mt-1">
-    <div class="col-xl-6"><div class="glass-card chart-card"><div class="chart-card-header"><div><p class="eyebrow">Failure frequency</p><h3>Failed Courses by Semester</h3><small class="chart-subtitle">Counts grade-point 0.00 course rows. Course-grade coverage: <?= $gradedSemesterResults ?> of <?= $allSemesterResults ?> semester records.</small></div><span class="chart-pill chart-pill-warning">From course grades</span></div><div class="chart-canvas-shell"><canvas id="failureChart" height="250" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'failures'))) ?>'></canvas></div></div></div>
-    <div class="col-xl-6"><div class="glass-card chart-card"><div class="chart-card-header"><div><p class="eyebrow">Performance variability</p><h3>GPA Coefficient of Variation</h3><small class="chart-subtitle">Cohort GPA standard deviation relative to mean GPA for each semester.</small></div><span class="chart-pill chart-pill-neutral">CV · percent</span></div><div class="chart-canvas-shell"><canvas id="variabilityChart" height="250" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'variability'))) ?>'></canvas></div></div></div>
-</div>
-<div class="glass-card mt-4 programme-summary">
-    <div class="section-heading"><div><p class="eyebrow">Programme comparison</p><h3>Average GPA by Programme</h3></div></div>
-    <?php if (!$programmes): ?><p class="risk-empty-state">No programme results are available yet.</p><?php endif; ?>
-    <div class="row g-3">
-        <?php foreach ($programmes as $programme): ?>
-            <div class="col-lg-6"><div class="heat-row"><span><?= e($programme['programme']) ?></span><div class="progress slim"><div class="progress-bar" style="width: <?= min(100, ((float) $programme['avg_gpa'] / 4) * 100) ?>%"></div></div><strong><?= number_format((float) $programme['avg_gpa'], 2) ?></strong></div></div>
+<div class="glass-card programme-summary analytics-programme-kpis">
+    <div class="section-heading"><div><h3>Average GPA by Faculty</h3></div></div>
+    <?php if (!$facultyGpas): ?><p class="risk-empty-state">No faculty results are available yet.</p><?php endif; ?>
+    <div class="faculty-gpa-kpi-grid">
+        <?php foreach ($facultyGpas as $facultyGpa): ?>
+            <article class="programme-gpa-kpi"><h4><?= e($facultyGpa['faculty']) ?></h4><?php if ($facultyGpa['avg_gpa'] !== null): ?><strong><?= number_format((float) $facultyGpa['avg_gpa'], 2) ?><small>/ 4.00</small></strong><div class="progress slim" role="progressbar" aria-label="Average GPA for <?= e($facultyGpa['faculty']) ?>" aria-valuemin="0" aria-valuemax="4" aria-valuenow="<?= e((string) $facultyGpa['avg_gpa']) ?>"><div class="progress-bar" style="width: <?= min(100, ((float) $facultyGpa['avg_gpa'] / 4) * 100) ?>%"></div></div><?php else: ?><span class="faculty-no-gpa">No GPA data</span><?php endif; ?></article>
         <?php endforeach; ?>
     </div>
 </div>
-<?php endif; ?>
+<div class="row g-3 analytics-trends-charts">
+<div class="col-xxl-3 col-md-6"><div class="glass-card chart-card chart-card-featured">
+    <div class="chart-card-header"><div><p class="eyebrow">Longitudinal view</p><h3>GPA Growth Indicator</h3><small class="chart-subtitle">Average semester GPA across the selected programme.</small></div>
+        <form method="get" class="programme-trend-filter"><input type="hidden" name="section" value="trends"><label class="visually-hidden" for="trendProgramme">Programme</label><select id="trendProgramme" name="programme" class="form-select" <?= !$programmes ? 'disabled' : '' ?>><?php foreach ($programmes as $programme): ?><option value="<?= e($programme['programme']) ?>" <?= $selectedProgramme === (string) $programme['programme'] ? 'selected' : '' ?>><?= e($programme['programme']) ?></option><?php endforeach; ?></select><button class="btn btn-primary" <?= !$programmes ? 'disabled' : '' ?>>View</button></form>
+    </div>
+    <div class="chart-canvas-shell chart-line-shell"><canvas id="gpaTrendChart" height="220" data-label-prefix="" data-labels='<?= e(json_encode(array_map(static fn(array $row): string => substr($row['session_label'], 2, 2) . '/' . substr($row['session_label'], 7, 2) . ' S' . $row['semester_no'], $programmeTrendRows))) ?>' data-values='<?= e(json_encode(array_map('floatval', array_column($programmeTrendRows, 'avg_gpa')))) ?>'></canvas></div>
+</div></div>
+    <div class="col-xxl-3 col-md-6"><div class="glass-card chart-card chart-card-featured"><div class="chart-card-header"><div><p class="eyebrow">Failure frequency</p><h3>Failed Courses by Semester</h3></div><span class="chart-pill chart-pill-warning">Course grades</span></div><div class="chart-canvas-shell"><canvas id="failureChart" height="180" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'failures'))) ?>'></canvas></div></div></div>
+    <div class="col-xxl-3 col-md-6"><div class="glass-card chart-card chart-card-featured"><div class="chart-card-header"><div><p class="eyebrow">Performance variability</p><h3>GPA Coefficient of Variation</h3></div><span class="chart-pill chart-pill-neutral">CV · percent</span></div><div class="chart-canvas-shell"><canvas id="variabilityChart" height="180" data-labels='<?= e(json_encode(array_column($trendRows, 'semester_no'))) ?>' data-values='<?= e(json_encode(array_column($trendRows, 'variability'))) ?>'></canvas></div></div></div>
+    <div class="col-xxl-3 col-md-6"><div class="glass-card chart-card chart-card-featured analytics-risk-distribution"><div class="chart-card-header"><div><h3>Student risk levels</h3></div></div><div class="chart-canvas-shell"><canvas id="riskDistributionChart" height="180" data-values='<?= e(json_encode(array_values($metrics['distribution']))) ?>'></canvas></div><?= risk_legend_markup() ?><a class="panel-text-link" href="/Ahmad/pages/risk.php?section=levels">Review risk levels</a></div></div>
+</div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

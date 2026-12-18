@@ -18,7 +18,7 @@ This is a PHP/MySQL FYP-ready prototype for monitoring student academic performa
 3. Import `database/schema.sql`.
 4. Visit `http://localhost/Ahmad/login.php`.
 
-For an existing database, apply `database/migrations/20261116_intervention_tracking.sql`, `database/migrations/20261121_advisor_student_assignments.sql`, and `database/migrations/20261122_admin_risk_controls.sql` in date order. The assignment migration links students to a matching advisor account by name; Admin can assign any unmatched students in Manage Users → Advisor Assignments. The risk-controls migration adds Admin-editable thresholds and dated risk assessment snapshots. Fresh imports of `database/schema.sql` include these tables and matching seed assignments.
+For an existing database, apply any pending migrations in date order. Apply `database/migrations/20261125_academic_dimensions.sql` before `database/migrations/20261205_course_enrollment.sql`, then apply later migrations by date. The course-enrollment migration adds admin-managed course offerings and student add/drop enrollment. The academic-term-integrity migration enforces one semester summary per student, session, and semester; check its preflight query and resolve any duplicate terms before applying it. The assignment migration links students to a matching advisor account by name; Admin can assign any unmatched students in Manage Users → Advisor Assignments. The risk-controls migration adds Admin-editable thresholds and dated risk-assessment snapshots. Fresh imports of `database/schema.sql` include the current tables and constraints.
 
 See [SECURITY_DEPLOYMENT.md](SECURITY_DEPLOYMENT.md) before using non-demo accounts or deploying outside the local development machine.
 
@@ -68,10 +68,11 @@ logout.php
 - Three role dashboards:
   - Admin manages students, academic records, and users.
   - Academic Advisor monitors students, analytics, risk radar, and reports.
-  - Student views only their own academic journey, GPA trends, transcript, and risk status.
+  - Student views only their own dashboard, Course Performance, transcript, and Risk Status; Course Registration lets them search, enroll in, and drop eligible offerings.
 - Student management with add, edit, delete, search, filter, and profile pages.
 - Admin-managed advisor assignments; advisor dashboards, records, risk views, interventions, and reports are scoped to each advisor’s assigned students.
 - Academic records with semester result add/edit/delete, course grade add/edit/delete, GPA history, and transcript view.
+- Course enrollment: Admin publishes catalogue courses for a session, semester, and section; students can enroll in and drop offerings assigned to their programme while registration is open.
 - Analytics center with GPA trend, failure frequency, performance variability, and linear-regression risk classification using slope `m` and current CGPA.
 - Risk assessment using Admin-configurable linear regression slope and current CGPA thresholds (initial defaults shown):
   - High Risk: `m < 0` and CGPA `< 2.50`, or severe drop `m <= -0.50`.

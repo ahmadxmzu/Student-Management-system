@@ -1,0 +1,4 @@
+matric_no,semester_no,session,credits,gpa,cgpa,failures,remarks
+AI2600999,1,2023/2024-1,12,3.25,3.25,0,Initial semester record
+AI2600999,2,2023/2024-2,12,3.00,3.13,0,GPA declined slightly
+AI2600999,3,2024/2025-1,12,2.67,2.97,0,GPA declined again

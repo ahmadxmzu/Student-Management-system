@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <g stroke="#742b33" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M11 11h22v42H11z"/>
+    <path d="M18 21h8m-4-4v8m-4 8h8m-8 8h8m-4-4v8"/>
+    <path d="M40 17h14M40 25h14M40 45h14M40 53h14"/>
+  </g>
+  <text x="37" y="40" fill="#742b33" font-family="Arial,sans-serif" font-size="13" font-weight="700">GPA</text>
+</svg>

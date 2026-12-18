@@ -6,12 +6,47 @@ USE uthm_academic_analytics;
 
 DROP TABLE IF EXISTS risk_assessments;
 DROP TABLE IF EXISTS intervention_log;
+DROP TABLE IF EXISTS course_enrollments;
+DROP TABLE IF EXISTS course_offerings;
 DROP TABLE IF EXISTS course_grades;
 DROP TABLE IF EXISTS courses;
 DROP TABLE IF EXISTS semester_results;
-DROP TABLE IF EXISTS user_settings;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS students;
+DROP TABLE IF EXISTS programs;
+DROP TABLE IF EXISTS academic_semesters;
+DROP TABLE IF EXISTS academic_sessions;
+DROP TABLE IF EXISTS faculties;
+
+CREATE TABLE faculties (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  faculty_name VARCHAR(160) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE programs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  faculty_id INT NOT NULL,
+  program_name VARCHAR(160) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_program_faculty_name (faculty_id, program_name),
+  FOREIGN KEY (faculty_id) REFERENCES faculties(id) ON DELETE CASCADE
+);
+
+CREATE TABLE academic_sessions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  session_label VARCHAR(30) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE academic_semesters (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  session_id INT NOT NULL,
+  semester_no INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_session_semester (session_id, semester_no),
+  FOREIGN KEY (session_id) REFERENCES academic_sessions(id) ON DELETE CASCADE
+);
 
 CREATE TABLE students (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -21,10 +56,14 @@ CREATE TABLE students (
   phone VARCHAR(30),
   programme VARCHAR(120) NOT NULL,
   faculty VARCHAR(160) NOT NULL,
+  program_id INT NULL,
+  faculty_id INT NULL,
   intake_year YEAR NOT NULL,
   advisor_name VARCHAR(120) NOT NULL,
   status ENUM('Active', 'Probation', 'Graduated', 'Deferred') DEFAULT 'Active',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL,
+  FOREIGN KEY (faculty_id) REFERENCES faculties(id) ON DELETE SET NULL
 );
 
 CREATE TABLE courses (
@@ -33,9 +72,11 @@ CREATE TABLE courses (
   course_name VARCHAR(160) NOT NULL,
   credit_hours TINYINT UNSIGNED NOT NULL,
   programme VARCHAR(160) NULL,
+  program_id INT NULL,
   status ENUM('Active', 'Inactive') NOT NULL DEFAULT 'Active',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL
 );
 
 CREATE TABLE users (
@@ -60,14 +101,34 @@ CREATE TABLE advisor_student_assignments (
   FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
-CREATE TABLE user_settings (
-  user_id INT PRIMARY KEY,
-  weekly_digest TINYINT(1) DEFAULT 1,
-  high_risk_alerts TINYINT(1) DEFAULT 1,
-  auto_report_drafts TINYINT(1) DEFAULT 0,
-  use_dark_mode TINYINT(1) DEFAULT 0,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE course_offerings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  course_id INT NOT NULL,
+  semester_id INT NOT NULL,
+  section_label VARCHAR(20) NOT NULL DEFAULT '1',
+  status ENUM('Open', 'Closed') NOT NULL DEFAULT 'Open',
+  created_by INT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_offering_course_term_section (course_id, semester_id, section_label),
+  INDEX idx_offerings_term_status (semester_id, status),
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  FOREIGN KEY (semester_id) REFERENCES academic_semesters(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE course_enrollments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  offering_id INT NOT NULL,
+  status ENUM('Enrolled', 'Dropped') NOT NULL DEFAULT 'Enrolled',
+  enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  dropped_at TIMESTAMP NULL DEFAULT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_student_course_offering (student_id, offering_id),
+  INDEX idx_enrollments_student_status (student_id, status),
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  FOREIGN KEY (offering_id) REFERENCES course_offerings(id) ON DELETE CASCADE
 );
 
 CREATE TABLE intervention_log (
@@ -96,13 +157,18 @@ CREATE TABLE semester_results (
   student_id INT NOT NULL,
   semester_no INT NOT NULL,
   session_label VARCHAR(30) NOT NULL,
+  session_id INT NULL,
+  semester_id INT NULL,
   credit_hours INT NOT NULL,
   gpa DECIMAL(3,2) NOT NULL,
   cgpa DECIMAL(3,2) NOT NULL,
   failed_courses INT DEFAULT 0,
   remarks VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+  UNIQUE KEY uq_semester_results_student_term (student_id, session_label, semester_no),
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  FOREIGN KEY (session_id) REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  FOREIGN KEY (semester_id) REFERENCES academic_semesters(id) ON DELETE SET NULL
 );
 
 CREATE TABLE course_grades (
@@ -161,6 +227,12 @@ INSERT INTO students (matric_no, name, email, phone, programme, faculty, intake_
 ('AI210102', 'Mohd Hariz Azman', 'ai210102@student.uthm.edu.my', '017-9954 2011', 'Bachelor of Mechanical Engineering with Honours', 'Faculty of Mechanical and Manufacturing Engineering', 2021, 'Assoc. Prof. Dr. Farid Musa', 'Probation'),
 ('AI210133', 'Nurul Huda Karim', 'ai210133@student.uthm.edu.my', '018-3210 5677', 'Bachelor of Technology Management with Honours', 'Faculty of Technology Management and Business', 2021, 'Assoc. Prof. Dr. Farid Musa', 'Active');
 
+INSERT IGNORE INTO faculties (faculty_name) SELECT DISTINCT faculty FROM students WHERE TRIM(faculty) <> '';
+INSERT IGNORE INTO programs (faculty_id, program_name)
+SELECT f.id, s.programme FROM students s JOIN faculties f ON f.faculty_name = s.faculty WHERE TRIM(s.programme) <> '';
+UPDATE students s JOIN faculties f ON f.faculty_name = s.faculty JOIN programs p ON p.faculty_id = f.id AND p.program_name = s.programme
+SET s.faculty_id = f.id, s.program_id = p.id;
+
 INSERT INTO users (name, username, password_hash, role, student_id) VALUES
 ('System Administrator', 'admin', SHA2('admin123', 256), 'Admin', NULL),
 ('Dr. Nur Aisyah Rahman', 'advisor', SHA2('advisor123', 256), 'Academic Advisor', NULL),
@@ -172,11 +244,6 @@ FROM students s
 JOIN users u ON u.role = 'Academic Advisor' AND LOWER(TRIM(u.name)) = LOWER(TRIM(s.advisor_name))
 GROUP BY s.id
 HAVING COUNT(DISTINCT u.id) = 1;
-
-INSERT INTO user_settings (user_id, weekly_digest, high_risk_alerts, auto_report_drafts, use_dark_mode) VALUES
-(1, 1, 1, 0, 0),
-(2, 1, 1, 0, 0),
-(3, 0, 1, 0, 0);
 
 INSERT INTO semester_results (student_id, semester_no, session_label, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES
 (1, 1, '2022/2023-1', 16, 3.10, 3.10, 0, 'Stable transition into programme'),
@@ -204,6 +271,12 @@ INSERT INTO semester_results (student_id, semester_no, session_label, credit_hou
 (8, 2, '2021/2022-2', 17, 3.01, 3.11, 0, 'Manageable variability'),
 (8, 3, '2022/2023-1', 18, 3.30, 3.18, 0, 'Positive trajectory');
 
+INSERT IGNORE INTO academic_sessions (session_label) SELECT DISTINCT session_label FROM semester_results;
+INSERT IGNORE INTO academic_semesters (session_id, semester_no)
+SELECT a.id, sr.semester_no FROM semester_results sr JOIN academic_sessions a ON a.session_label = sr.session_label GROUP BY a.id, sr.semester_no;
+UPDATE semester_results sr JOIN academic_sessions a ON a.session_label = sr.session_label JOIN academic_semesters sem ON sem.session_id = a.id AND sem.semester_no = sr.semester_no
+SET sr.session_id = a.id, sr.semester_id = sem.id;
+
 INSERT INTO course_grades (semester_result_id, course_code, course_name, credit_hours, grade, grade_point) VALUES
 (1, 'BIC10103', 'Programming Fundamentals', 3, 'B+', 3.33),
 (1, 'BIC10203', 'Discrete Mathematics', 3, 'B', 3.00),
@@ -225,6 +298,8 @@ INSERT IGNORE INTO courses (course_code, course_name, credit_hours, programme, s
 SELECT course_code, MAX(course_name), MAX(credit_hours), NULL, 'Active'
 FROM course_grades
 GROUP BY course_code;
+
+UPDATE courses c JOIN (SELECT program_name, MIN(id) AS id FROM programs GROUP BY program_name HAVING COUNT(*) = 1) p ON p.program_name = TRIM(c.programme) SET c.program_id = p.id WHERE c.programme IS NOT NULL;
 
 INSERT INTO risk_assessments (student_id, risk_level, gpa_snapshot, failed_courses, reason, recommendation) VALUES
 (1, 'Low Risk', 3.42, 0, 'Consistent GPA growth across three semesters.', 'Maintain enrichment track and encourage peer mentoring.'),

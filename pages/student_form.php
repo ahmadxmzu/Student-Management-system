@@ -7,23 +7,15 @@ require_role(['Admin']);
 verify_csrf_token();
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$facultyOptions = academic_faculties();
+$programmeOptions = academic_programs();
+$defaultProgram = $programmeOptions[0] ?? null;
 $student = [
     'matric_no' => '', 'name' => '', 'email' => '', 'phone' => '', 'programme' => '',
-    'faculty' => 'Faculty of Computer Science and Information Technology', 'intake_year' => date('Y'),
+    'faculty' => '', 'program_id' => (string) ($defaultProgram['id'] ?? ''), 'faculty_id' => (string) ($defaultProgram['faculty_id'] ?? ''), 'intake_year' => date('Y'),
     'advisor_name' => 'Unassigned', 'advisor_user_id' => '0', 'status' => 'Active',
 ];
 $advisorOptions = db()->query("SELECT id, name FROM users WHERE role = 'Academic Advisor' ORDER BY name")->fetchAll();
-
-$programmeOptions = [
-    'Bachelor of Computer Science (Software Engineering) with Honours' => 'Faculty of Computer Science and Information Technology',
-    'Bachelor of Computer Science (Information Security) with Honours' => 'Faculty of Computer Science and Information Technology',
-    'Bachelor of Information Technology with Honours' => 'Faculty of Computer Science and Information Technology',
-    'Bachelor of Multimedia Computing with Honours' => 'Faculty of Computer Science and Information Technology',
-    'Bachelor of Civil Engineering with Honours' => 'Faculty of Civil Engineering and Built Environment',
-    'Bachelor of Electrical Engineering with Honours' => 'Faculty of Electrical and Electronic Engineering',
-    'Bachelor of Mechanical Engineering with Honours' => 'Faculty of Mechanical and Manufacturing Engineering',
-    'Bachelor of Technology Management with Honours' => 'Faculty of Technology Management and Business',
-];
 
 if ($id) {
     $stmt = db()->prepare('SELECT * FROM students WHERE id = ?');
@@ -41,8 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'name' => trim($_POST['name'] ?? ''),
         'email' => trim($_POST['email'] ?? ''),
         'phone' => trim($_POST['phone'] ?? ''),
-        'programme' => trim($_POST['programme'] ?? ''),
-        'faculty' => trim($_POST['faculty'] ?? ''),
+        'programme' => '',
+        'faculty' => '',
+        'program_id' => trim($_POST['program_id'] ?? ''),
+        'faculty_id' => trim($_POST['faculty_id'] ?? ''),
         'intake_year' => trim($_POST['intake_year'] ?? ''),
         'advisor_user_id' => trim($_POST['advisor_user_id'] ?? '0'),
         'advisor_name' => 'Unassigned',
@@ -61,10 +55,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($student['matric_no'] === '') $formErrors[] = 'Enter the student matric number.';
     if ($student['name'] === '') $formErrors[] = 'Enter the student’s full name.';
     if (!filter_var($student['email'], FILTER_VALIDATE_EMAIL)) $formErrors[] = 'Enter a valid email address, such as name@uthm.edu.my.';
-    if ($student['programme'] === '') $formErrors[] = 'Select a programme.';
-    elseif (!array_key_exists($student['programme'], $programmeOptions)) $formErrors[] = 'Choose a programme from the list.';
-    if ($student['faculty'] === '') $formErrors[] = 'Select a faculty.';
-    elseif (!in_array($student['faculty'], array_values($programmeOptions), true)) $formErrors[] = 'Choose a faculty from the list.';
+    $facultyId = filter_var($student['faculty_id'], FILTER_VALIDATE_INT);
+    $programId = filter_var($student['program_id'], FILTER_VALIDATE_INT);
+    if ($facultyId === false || $facultyId < 1) $formErrors[] = 'Select a faculty.';
+    if ($programId === false || $programId < 1) $formErrors[] = 'Select a programme.';
+    if ($facultyId !== false && $programId !== false && $facultyId > 0 && $programId > 0) {
+        $programStmt = db()->prepare('SELECT p.program_name, f.faculty_name FROM programs p JOIN faculties f ON f.id = p.faculty_id WHERE p.id = ? AND p.faculty_id = ?');
+        $programStmt->execute([$programId, $facultyId]);
+        $academicProfile = $programStmt->fetch();
+        if (!$academicProfile) $formErrors[] = 'Choose a programme belonging to the selected faculty.';
+        else { $student['programme'] = $academicProfile['program_name']; $student['faculty'] = $academicProfile['faculty_name']; }
+    }
     if ($year === false || $year < 1900 || $year > ((int) date('Y') + 1)) $formErrors[] = 'Intake year must be between 1900 and next year.';
     if (!in_array($student['status'], ['Active', 'Probation', 'Graduated', 'Deferred'], true)) $formErrors[] = 'Select a valid student status.';
 
@@ -75,16 +76,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$formErrors) {
-        $data = [$student['matric_no'], $student['name'], $student['email'], $student['phone'], $student['programme'], $student['faculty'], $year, $student['advisor_name'], $student['status']];
+        $data = [$student['matric_no'], $student['name'], $student['email'], $student['phone'], $student['programme'], $student['faculty'], $programId, $facultyId, $year, $student['advisor_name'], $student['status']];
         $pdo = db();
         try {
             $pdo->beginTransaction();
             if ($id) {
                 $data[] = $id;
-                $stmt = $pdo->prepare('UPDATE students SET matric_no=?, name=?, email=?, phone=?, programme=?, faculty=?, intake_year=?, advisor_name=?, status=? WHERE id=?');
+                $stmt = $pdo->prepare('UPDATE students SET matric_no=?, name=?, email=?, phone=?, programme=?, faculty=?, program_id=?, faculty_id=?, intake_year=?, advisor_name=?, status=? WHERE id=?');
                 $stmt->execute($data);
             } else {
-                $stmt = $pdo->prepare('INSERT INTO students (matric_no, name, email, phone, programme, faculty, intake_year, advisor_name, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                $stmt = $pdo->prepare('INSERT INTO students (matric_no, name, email, phone, programme, faculty, program_id, faculty_id, intake_year, advisor_name, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
                 $stmt->execute($data);
                 $id = (int) $pdo->lastInsertId();
             }
@@ -114,12 +115,6 @@ include __DIR__ . '/../includes/header.php';
 <div class="row justify-content-center">
     <div class="col-xl-9">
         <div class="glass-card student-profile-panel">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">Student journey profile</p>
-                    <h2><?= $id ? 'Edit Student' : 'Add New Student' ?></h2>
-                </div>
-            </div>
             <?php if ($formErrors): ?>
                 <div class="form-feedback" role="alert"><strong>We couldn’t save this student yet.</strong><ul><?php foreach ($formErrors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div>
             <?php endif; ?>
@@ -143,24 +138,20 @@ include __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Programme</label>
-                    <select name="programme" class="form-select" required>
-                        <?php foreach ($programmeOptions as $programme => $faculty): ?>
-                            <option value="<?= e($programme) ?>" data-faculty="<?= e($faculty) ?>" <?= $student['programme'] === $programme ? 'selected' : '' ?>><?= e($programme) ?></option>
+                    <select name="program_id" class="form-select" data-program-select required>
+                        <option value="">Select a programme</option>
+                        <?php foreach ($programmeOptions as $programme): ?>
+                            <option value="<?= (int) $programme['id'] ?>" data-faculty-id="<?= (int) $programme['faculty_id'] ?>" <?= (string) ($student['program_id'] ?? '') === (string) $programme['id'] ? 'selected' : '' ?>><?= e($programme['program_name']) ?></option>
                         <?php endforeach; ?>
-                        <?php if ($student['programme'] && !array_key_exists($student['programme'], $programmeOptions)): ?>
-                            <option value="<?= e($student['programme']) ?>" selected><?= e($student['programme']) ?></option>
-                        <?php endif; ?>
                     </select>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Faculty</label>
-                    <select name="faculty" class="form-select" required>
-                        <?php foreach (array_unique(array_values($programmeOptions)) as $faculty): ?>
-                            <option value="<?= e($faculty) ?>" <?= $student['faculty'] === $faculty ? 'selected' : '' ?>><?= e($faculty) ?></option>
+                    <select name="faculty_id" class="form-select" data-faculty-select required>
+                        <option value="">Select a faculty</option>
+                        <?php foreach ($facultyOptions as $faculty): ?>
+                            <option value="<?= (int) $faculty['id'] ?>" <?= (string) ($student['faculty_id'] ?? '') === (string) $faculty['id'] ? 'selected' : '' ?>><?= e($faculty['faculty_name']) ?></option>
                         <?php endforeach; ?>
-                        <?php if ($student['faculty'] && !in_array($student['faculty'], $programmeOptions, true)): ?>
-                            <option value="<?= e($student['faculty']) ?>" selected><?= e($student['faculty']) ?></option>
-                        <?php endif; ?>
                     </select>
                 </div>
                 <div class="col-md-4">

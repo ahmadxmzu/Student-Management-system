@@ -37,7 +37,7 @@ function build_record_import_preview(array $upload, string $type): array
     $rows = [];
     $expected = $type === 'semester'
         ? ['matric_no', 'semester_no', 'session', 'credits', 'gpa', 'cgpa', 'failures', 'remarks']
-        : ['matric_no', 'semester_no', 'course_code', 'course_name', 'credits', 'grade'];
+        : ['matric_no', 'session', 'semester_no', 'course_code', 'course_name', 'credits', 'grade'];
 
     if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'] ?? '')) {
         return ['rows' => [], 'errors' => ['Upload did not complete. Choose a CSV file and try again.']];
@@ -56,8 +56,8 @@ function build_record_import_preview(array $upload, string $type): array
     }
 
     $studentLookup = db()->prepare('SELECT id FROM students WHERE matric_no = ? LIMIT 1');
-    $semesterLookup = db()->prepare('SELECT id FROM semester_results WHERE student_id = ? AND semester_no = ? LIMIT 1');
-    $semesterExists = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND semester_no = ?');
+    $semesterLookup = db()->prepare('SELECT id FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ? ORDER BY id DESC LIMIT 1');
+    $semesterExists = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ?');
     $gradeExists = db()->prepare('SELECT COUNT(*) FROM course_grades WHERE semester_result_id = ? AND course_code = ?');
     $seen = [];
     $line = 1;
@@ -70,8 +70,8 @@ function build_record_import_preview(array $upload, string $type): array
         $studentId = (int) ($studentLookup->fetchColumn() ?: 0);
         if (!$studentId) { $errors[] = "Line {$line}: student ID {$matricNo} was not found."; continue; }
 
-        $semesterNo = filter_var($data[1], FILTER_VALIDATE_INT);
-        $credits = filter_var($type === 'semester' ? $data[3] : $data[4], FILTER_VALIDATE_INT);
+        $semesterNo = filter_var($type === 'semester' ? $data[1] : $data[2], FILTER_VALIDATE_INT);
+        $credits = filter_var($type === 'semester' ? $data[3] : $data[5], FILTER_VALIDATE_INT);
         if ($semesterNo === false || $semesterNo < 1 || $credits === false || $credits < 1) {
             $errors[] = "Line {$line}: semester and credit values must be positive whole numbers."; continue;
         }
@@ -81,24 +81,26 @@ function build_record_import_preview(array $upload, string $type): array
             $gpa = filter_var($data[4], FILTER_VALIDATE_FLOAT);
             $cgpa = filter_var($data[5], FILTER_VALIDATE_FLOAT);
             $failures = filter_var($data[6], FILTER_VALIDATE_INT);
-            $key = $studentId . ':' . $semesterNo;
-            if ($session === '' || $gpa === false || $cgpa === false || $gpa < 0 || $gpa > 4 || $cgpa < 0 || $cgpa > 4 || $failures === false || $failures < 0) {
+            $key = $studentId . ':' . $session . ':' . $semesterNo;
+            if (!preg_match('/^\d{4}\/\d{4}-[1-3]$/', $session) || $gpa === false || $cgpa === false || $gpa < 0 || $gpa > 4 || $cgpa < 0 || $cgpa > 4 || $failures === false || $failures < 0) {
                 $errors[] = "Line {$line}: session, failures, GPA, or CGPA is invalid."; continue;
             }
-            $semesterExists->execute([$studentId, $semesterNo]);
-            if (isset($seen[$key]) || (int) $semesterExists->fetchColumn() > 0) { $errors[] = "Line {$line}: duplicate semester {$semesterNo} for {$matricNo}."; continue; }
+            $semesterExists->execute([$studentId, $session, $semesterNo]);
+            if (isset($seen[$key]) || (int) $semesterExists->fetchColumn() > 0) { $errors[] = "Line {$line}: duplicate semester {$semesterNo} in {$session} for {$matricNo}."; continue; }
             $seen[$key] = true;
             $rows[] = ['line' => $line, 'student_id' => $studentId, 'matric_no' => $matricNo, 'semester_no' => $semesterNo, 'session' => $session, 'credits' => $credits, 'gpa' => $gpa, 'cgpa' => $cgpa, 'failures' => $failures, 'remarks' => trim((string) $data[7])];
         } else {
-            $courseCode = strtoupper(trim((string) $data[2]));
-            $courseName = trim((string) $data[3]);
-            $grade = strtoupper(trim((string) $data[5]));
+            $session = trim((string) $data[1]);
+            $courseCode = strtoupper(trim((string) $data[3]));
+            $courseName = trim((string) $data[4]);
+            $grade = strtoupper(trim((string) $data[6]));
             $allowed = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
-            $semesterLookup->execute([$studentId, $semesterNo]);
+            if (!preg_match('/^\d{4}\/\d{4}-[1-3]$/', $session)) { $errors[] = "Line {$line}: enter the academic session as YYYY/YYYY-term."; continue; }
+            $semesterLookup->execute([$studentId, $session, $semesterNo]);
             $resultId = (int) ($semesterLookup->fetchColumn() ?: 0);
             $key = $resultId . ':' . $courseCode;
             if ($courseCode === '' || $courseName === '' || !in_array($grade, $allowed, true)) { $errors[] = "Line {$line}: course details or letter grade are invalid."; continue; }
-            if (!$resultId) { $errors[] = "Line {$line}: no semester summary exists for {$matricNo}, semester {$semesterNo}. Import semester summaries first."; continue; }
+            if (!$resultId) { $errors[] = "Line {$line}: no semester summary exists for {$matricNo}, {$session} semester {$semesterNo}. Import semester summaries first."; continue; }
             $gradeExists->execute([$resultId, $courseCode]);
             if (isset($seen[$key]) || (int) $gradeExists->fetchColumn() > 0) { $errors[] = "Line {$line}: course {$courseCode} is already recorded for {$matricNo}, semester {$semesterNo}."; continue; }
             $seen[$key] = true;
@@ -167,11 +169,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             foreach ($preview['rows'] as $row) {
                 if ($preview['type'] === 'semester') {
-                    $stmt = $pdo->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND semester_no = ?');
-                    $stmt->execute([$row['student_id'], $row['semester_no']]);
-                    if ((int) $stmt->fetchColumn() > 0) throw new RuntimeException("Semester {$row['semester_no']} for {$row['matric_no']} was added after preview.");
-                    $stmt = $pdo->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-                    $stmt->execute([$row['student_id'], $row['semester_no'], $row['session'], $row['credits'], $row['gpa'], $row['cgpa'], $row['failures'], $row['remarks']]);
+                    $stmt = $pdo->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ?');
+                    $stmt->execute([$row['student_id'], $row['session'], $row['semester_no']]);
+                    if ((int) $stmt->fetchColumn() > 0) throw new RuntimeException("Semester {$row['semester_no']} in {$row['session']} for {$row['matric_no']} was added after preview.");
+                    [$sessionId, $semesterId] = sync_academic_term($pdo, (string) $row['session'], (int) $row['semester_no']);
+                    $stmt = $pdo->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, session_id, semester_id, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                    $stmt->execute([$row['student_id'], $row['semester_no'], $row['session'], $sessionId, $semesterId, $row['credits'], $row['gpa'], $row['cgpa'], $row['failures'], $row['remarks']]);
                 } else {
                     $stmt = $pdo->prepare('SELECT COUNT(*) FROM course_grades WHERE semester_result_id = ? AND course_code = ?');
                     $stmt->execute([$row['semester_result_id'], $row['course_code']]);
@@ -230,23 +233,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         continue;
                     }
 
-                    if ($semesterNo === false || $semesterNo < 1 || $creditHours === false || $creditHours < 1 || $failedCourses === false || $failedCourses < 0 || $sessionLabel === '' || $gpa === false || $cgpa === false || $gpa < 0 || $gpa > 4 || $cgpa < 0 || $cgpa > 4) {
+                    if ($semesterNo === false || $semesterNo < 1 || $creditHours === false || $creditHours < 1 || $failedCourses === false || $failedCourses < 0 || !preg_match('/^\d{4}\/\d{4}-[1-3]$/', trim((string) $sessionLabel)) || $gpa === false || $cgpa === false || $gpa < 0 || $gpa > 4 || $cgpa < 0 || $cgpa > 4) {
                         $errors[] = "Line {$line}: semester, session, credits, failures, GPA, or CGPA is invalid.";
                         continue;
                     }
 
-                    $duplicate = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND semester_no = ?');
-                    $duplicate->execute([$studentId, $semesterNo]);
+                    $duplicate = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ?');
+                    $duplicate->execute([$studentId, trim($sessionLabel), $semesterNo]);
                     if ((int) $duplicate->fetchColumn() > 0) {
-                        $errors[] = "Line {$line}: semester {$semesterNo} already exists for {$matricNo}.";
+                        $errors[] = "Line {$line}: semester {$semesterNo} in {$sessionLabel} already exists for {$matricNo}.";
                         continue;
                     }
 
-                    $stmt = db()->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+                    [$sessionId, $semesterId] = sync_academic_term(db(), trim($sessionLabel), (int) $semesterNo);
+                    $stmt = db()->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, session_id, semester_id, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
                     $stmt->execute([
                         $studentId,
                         (int) $semesterNo,
                         trim($sessionLabel),
+                        $sessionId,
+                        $semesterId,
                         (int) $creditHours,
                         $gpa,
                         $cgpa,
@@ -283,7 +289,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             while (($row = fgetcsv($handle)) !== false) {
                 $line++;
                 if ($line === 1 && strtolower(trim($row[0] ?? '')) === 'matric_no') continue;
-                [$matricNo, $semesterNo, $courseCode, $courseName, $credits, $grade] = array_pad($row, 6, '');
+                [$matricNo, $sessionLabel, $semesterNo, $courseCode, $courseName, $credits, $grade] = array_pad($row, 7, '');
                 $matricNo = trim($matricNo);
                 $semesterNo = filter_var($semesterNo, FILTER_VALIDATE_INT);
                 $credits = filter_var($credits, FILTER_VALIDATE_INT);
@@ -293,14 +299,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $studentStmt->execute([$matricNo]);
                 $studentId = (int) ($studentStmt->fetchColumn() ?: 0);
                 if (!$studentId) { $errors[] = "Line {$line}: unknown matric number {$matricNo}."; continue; }
-                if ($semesterNo === false || $semesterNo < 1 || $credits === false || $credits < 1 || trim($courseCode) === '' || trim($courseName) === '' || !in_array($grade, $allowedGrades, true)) {
+                $sessionLabel = trim((string) $sessionLabel);
+                if ($semesterNo === false || $semesterNo < 1 || !preg_match('/^\d{4}\/\d{4}-[1-3]$/', $sessionLabel) || $credits === false || $credits < 1 || trim($courseCode) === '' || trim($courseName) === '' || !in_array($grade, $allowedGrades, true)) {
                     $errors[] = "Line {$line}: invalid semester, course details, credits, or grade.";
                     continue;
                 }
-                $resultStmt = db()->prepare('SELECT id FROM semester_results WHERE student_id = ? AND semester_no = ?');
-                $resultStmt->execute([$studentId, $semesterNo]);
+                $resultStmt = db()->prepare('SELECT id FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ? ORDER BY id DESC LIMIT 1');
+                $resultStmt->execute([$studentId, $sessionLabel, $semesterNo]);
                 $resultId = (int) ($resultStmt->fetchColumn() ?: 0);
-                if (!$resultId) { $errors[] = "Line {$line}: no semester summary exists for {$matricNo}, semester {$semesterNo}."; continue; }
+                if (!$resultId) { $errors[] = "Line {$line}: no semester summary exists for {$matricNo}, {$sessionLabel} semester {$semesterNo}."; continue; }
                 $insert = db()->prepare('INSERT INTO course_grades (semester_result_id, course_code, course_name, credit_hours, grade, grade_point) VALUES (?, ?, ?, ?, ?, ?)');
                 $insert->execute([$resultId, trim($courseCode), trim($courseName), $credits, $grade, grade_point_from_letter($grade)]);
                 $imported++;
@@ -358,6 +365,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $semesterNo = filter_var($_POST['semester_no'] ?? null, FILTER_VALIDATE_INT);
         $creditHours = filter_var($_POST['credit_hours'] ?? null, FILTER_VALIDATE_INT);
         $failedCourses = filter_var($_POST['failed_courses'] ?? 0, FILTER_VALIDATE_INT);
+        $sessionLabel = trim((string) ($_POST['session_label'] ?? ''));
 
         $studentId = filter_var($_POST['student_id'] ?? null, FILTER_VALIDATE_INT);
         $recordErrors = [];
@@ -372,21 +380,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($semesterNo === false || $semesterNo < 1) $recordErrors[] = 'Semester number must be a whole number greater than zero.';
         if ($creditHours === false || $creditHours < 1) $recordErrors[] = 'Credit hours must be a whole number greater than zero.';
         if ($failedCourses === false || $failedCourses < 0) $recordErrors[] = 'Failed courses must be zero or a positive whole number.';
-        if (trim($_POST['session_label'] ?? '') === '') $recordErrors[] = 'Enter the academic session.';
+        if (!preg_match('/^\d{4}\/\d{4}-[1-3]$/', $sessionLabel)) $recordErrors[] = 'Enter the academic session as YYYY/YYYY-term, for example 2026/2027-1.';
         if (!$recordErrors) {
-            $duplicate = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND semester_no = ? AND id <> ?');
-            $duplicate->execute([$studentId, $semesterNo, $id]);
-            if ((int) $duplicate->fetchColumn() > 0) $recordErrors[] = 'This student already has a result for that semester.';
+            $duplicate = db()->prepare('SELECT COUNT(*) FROM semester_results WHERE student_id = ? AND session_label = ? AND semester_no = ? AND id <> ?');
+            $duplicate->execute([$studentId, $sessionLabel, $semesterNo, $id]);
+            if ((int) $duplicate->fetchColumn() > 0) $recordErrors[] = 'This student already has a result for that session and semester.';
         }
         if ($recordErrors) {
             $_SESSION['flash'] = ['type' => 'warning', 'message' => implode(' ', $recordErrors)];
             redirect($sectionUrl('add-records'));
         }
 
+        [$sessionId, $semesterId] = sync_academic_term(db(), $sessionLabel, (int) $semesterNo);
         $data = [
             $studentId,
             $semesterNo,
-            trim($_POST['session_label']),
+            $sessionLabel,
+            $sessionId,
+            $semesterId,
             $creditHours,
             $gpa,
             $cgpa,
@@ -396,10 +407,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($id) {
             $data[] = $id;
-            $stmt = db()->prepare('UPDATE semester_results SET student_id=?, semester_no=?, session_label=?, credit_hours=?, gpa=?, cgpa=?, failed_courses=?, remarks=? WHERE id=?');
+            $stmt = db()->prepare('UPDATE semester_results SET student_id=?, semester_no=?, session_label=?, session_id=?, semester_id=?, credit_hours=?, gpa=?, cgpa=?, failed_courses=?, remarks=? WHERE id=?');
             $stmt->execute($data);
         } else {
-            $stmt = db()->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt = db()->prepare('INSERT INTO semester_results (student_id, semester_no, session_label, session_id, semester_id, credit_hours, gpa, cgpa, failed_courses, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             $stmt->execute($data);
         }
     }
@@ -427,15 +438,19 @@ if ($isAdmin) {
 }
 
 $catalogCourses = db()->query("SELECT course_code, course_name, credit_hours FROM courses WHERE status = 'Active' ORDER BY course_code")->fetchAll();
+$recordFacultyOptions = academic_faculties();
+$recordProgramOptions = academic_programs();
+$recordSessionOptions = academic_sessions();
+$recordSemesterOptions = db()->query('SELECT DISTINCT semester_no FROM academic_semesters ORDER BY semester_no')->fetchAll();
 if ($isAdmin) {
     $students = db()->query('SELECT id, matric_no, name FROM students ORDER BY name')->fetchAll();
-    $records = db()->query('SELECT sr.*, s.name, s.matric_no FROM semester_results sr JOIN students s ON s.id = sr.student_id ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC')->fetchAll();
-    $gradeRows = db()->query('SELECT cg.*, sr.semester_no, sr.session_label, s.name, s.matric_no FROM course_grades cg JOIN semester_results sr ON sr.id = cg.semester_result_id JOIN students s ON s.id = sr.student_id ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC, cg.course_code ASC')->fetchAll();
+    $records = db()->query('SELECT sr.*, s.name, s.matric_no, s.programme, s.faculty FROM semester_results sr JOIN students s ON s.id = sr.student_id ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC')->fetchAll();
+    $gradeRows = db()->query('SELECT cg.*, sr.semester_no, sr.session_label, s.name, s.matric_no, s.programme, s.faculty FROM course_grades cg JOIN semester_results sr ON sr.id = cg.semester_result_id JOIN students s ON s.id = sr.student_id ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC, cg.course_code ASC')->fetchAll();
 } else {
     $advisorId = (int) current_user()['id'];
     $studentStmt = db()->prepare('SELECT s.id, s.matric_no, s.name FROM students s JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY s.name');
-    $recordsStmt = db()->prepare('SELECT sr.*, s.name, s.matric_no FROM semester_results sr JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC');
-    $gradeStmt = db()->prepare('SELECT cg.*, sr.semester_no, sr.session_label, s.name, s.matric_no FROM course_grades cg JOIN semester_results sr ON sr.id = cg.semester_result_id JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC, cg.course_code ASC');
+    $recordsStmt = db()->prepare('SELECT sr.*, s.name, s.matric_no, s.programme, s.faculty FROM semester_results sr JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC');
+    $gradeStmt = db()->prepare('SELECT cg.*, sr.semester_no, sr.session_label, s.name, s.matric_no, s.programme, s.faculty FROM course_grades cg JOIN semester_results sr ON sr.id = cg.semester_result_id JOIN students s ON s.id = sr.student_id JOIN advisor_student_assignments asa ON asa.student_id = s.id WHERE asa.advisor_user_id = ? ORDER BY sr.session_label ASC, sr.semester_no ASC, s.name ASC, cg.course_code ASC');
     $studentStmt->execute([$advisorId]);
     $recordsStmt->execute([$advisorId]);
     $gradeStmt->execute([$advisorId]);
@@ -443,6 +458,80 @@ if ($isAdmin) {
     $records = $recordsStmt->fetchAll();
     $gradeRows = $gradeStmt->fetchAll();
 }
+$semesterResultsForSelect = $records;
+$semesterResultFaculties = array_values(array_unique(array_filter(array_map(static fn ($record) => trim((string) ($record['faculty'] ?? '')), $semesterResultsForSelect))));
+$semesterResultProgrammes = array_values(array_unique(array_filter(array_map(static fn ($record) => trim((string) ($record['programme'] ?? '')), $semesterResultsForSelect))));
+$semesterResultSessions = array_values(array_unique(array_filter(array_map(static fn ($record) => trim((string) ($record['session_label'] ?? '')), $semesterResultsForSelect))));
+$semesterResultNumbers = array_values(array_unique(array_map(static fn ($record) => (int) ($record['semester_no'] ?? 0), $semesterResultsForSelect)));
+sort($semesterResultFaculties, SORT_NATURAL | SORT_FLAG_CASE);
+sort($semesterResultProgrammes, SORT_NATURAL | SORT_FLAG_CASE);
+sort($semesterResultSessions, SORT_NATURAL | SORT_FLAG_CASE);
+sort($semesterResultNumbers, SORT_NUMERIC);
+$editingSemesterResult = null;
+if ($gradeEdit) {
+    foreach ($semesterResultsForSelect as $semesterResultOption) {
+        if ((int) $semesterResultOption['id'] === (int) $gradeEdit['semester_result_id']) {
+            $editingSemesterResult = $semesterResultOption;
+            break;
+        }
+    }
+}
+$gpaHistoryFilters = [
+    'faculty_id' => filter_var($_GET['faculty_id'] ?? '', FILTER_VALIDATE_INT) ?: null,
+    'program_id' => filter_var($_GET['program_id'] ?? '', FILTER_VALIDATE_INT) ?: null,
+    'session_id' => filter_var($_GET['session_id'] ?? '', FILTER_VALIDATE_INT) ?: null,
+    'semester_no' => filter_var($_GET['semester_no'] ?? '', FILTER_VALIDATE_INT) ?: null,
+];
+$gpaHistoryRequested = isset($_GET['view_records']);
+if ($isAdmin && $recordSection === 'gpa-history') {
+    if ($gpaHistoryRequested) {
+        $historySql = 'SELECT sr.*, s.name, s.matric_no, s.programme, s.faculty FROM semester_results sr JOIN students s ON s.id = sr.student_id WHERE 1=1';
+        $historyParams = [];
+        if ($gpaHistoryFilters['faculty_id']) { $historySql .= ' AND s.faculty_id = ?'; $historyParams[] = $gpaHistoryFilters['faculty_id']; }
+        if ($gpaHistoryFilters['program_id']) { $historySql .= ' AND s.program_id = ?'; $historyParams[] = $gpaHistoryFilters['program_id']; }
+        if ($gpaHistoryFilters['session_id']) { $historySql .= ' AND sr.session_id = ?'; $historyParams[] = $gpaHistoryFilters['session_id']; }
+        if ($gpaHistoryFilters['semester_no']) { $historySql .= ' AND sr.semester_no = ?'; $historyParams[] = $gpaHistoryFilters['semester_no']; }
+        $historySql .= ' ORDER BY sr.session_label, sr.semester_no, s.name';
+        $historyStmt = db()->prepare($historySql);
+        $historyStmt->execute($historyParams);
+        $records = $historyStmt->fetchAll();
+    } else {
+        $records = [];
+    }
+}
+$recordsForDisplay = $records;
+if (!$isAdmin) {
+    // Advisors need a current snapshot per student, not a repeated row for every term.
+    usort($recordsForDisplay, static function (array $a, array $b): int {
+        $sessionOrder = strcmp((string) ($b['session_label'] ?? ''), (string) ($a['session_label'] ?? ''));
+        if ($sessionOrder !== 0) return $sessionOrder;
+
+        $semesterOrder = (int) ($b['semester_no'] ?? 0) <=> (int) ($a['semester_no'] ?? 0);
+        if ($semesterOrder !== 0) return $semesterOrder;
+
+        return (int) ($b['id'] ?? 0) <=> (int) ($a['id'] ?? 0);
+    });
+
+    $latestRecordByStudent = [];
+    foreach ($recordsForDisplay as $record) {
+        $studentId = (int) ($record['student_id'] ?? 0);
+        if ($studentId > 0 && !isset($latestRecordByStudent[$studentId])) {
+            $latestRecordByStudent[$studentId] = $record;
+        }
+    }
+    $recordsForDisplay = array_values($latestRecordByStudent);
+    usort($recordsForDisplay, static fn (array $a, array $b): int => strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? '')));
+}
+$managedFacultyId = filter_var($_GET['faculty_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$managedProgramId = filter_var($_GET['program_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+$managedCourseSql = 'SELECT c.*, p.program_name AS normalized_programme, f.faculty_name AS normalized_faculty FROM courses c LEFT JOIN programs p ON p.id = c.program_id LEFT JOIN faculties f ON f.id = p.faculty_id WHERE 1=1';
+$managedCourseParams = [];
+if ($managedFacultyId) { $managedCourseSql .= ' AND f.id = ?'; $managedCourseParams[] = $managedFacultyId; }
+if ($managedProgramId) { $managedCourseSql .= ' AND p.id = ?'; $managedCourseParams[] = $managedProgramId; }
+$managedCourseSql .= ' ORDER BY f.faculty_name, p.program_name, c.course_code';
+$managedCourseStmt = db()->prepare($managedCourseSql);
+$managedCourseStmt->execute($managedCourseParams);
+$managedCourseRows = $managedCourseStmt->fetchAll();
 $matricSearch = trim($_GET['matric'] ?? '');
 $selectedStudentId = (int) ($edit['student_id'] ?? 0);
 if ($matricSearch !== '') {
@@ -489,7 +578,7 @@ include __DIR__ . '/../includes/header.php';
 <?php if (!$isAdmin || in_array($recordSection, ['add-records', 'gpa-history'], true)): ?>
 <div class="row g-4">
     <?php if ($isAdmin && $recordSection === 'add-records'): ?>
-    <div class="<?= $isAdmin ? 'col-12 col-xl-7' : 'col-xl-4' ?>">
+    <div class="col-12">
         <div class="glass-card sticky-panel semester-entry-panel" id="record-entry">
             <h3>Semester Result</h3>
             <?php if (current_user()['role'] === 'Admin'): ?>
@@ -572,23 +661,32 @@ include __DIR__ . '/../includes/header.php';
     <?php if (!$isAdmin || $recordSection === 'gpa-history'): ?>
     <div class="col-12">
         <div class="glass-card table-card" id="gpa-history">
-            <div class="section-heading">
-                <div>
-                    <h2>GPA History Records</h2>
+            <?php if ($isAdmin): ?>
+            <form method="get" class="records-history-filters">
+                <input type="hidden" name="section" value="gpa-history">
+                <div class="records-filter-grid">
+                    <div><label class="form-label">Faculty</label><select name="faculty_id" class="form-select"><option value="">All faculties</option><?php foreach ($recordFacultyOptions as $option): ?><option value="<?= (int) $option['id'] ?>" <?= $gpaHistoryFilters['faculty_id'] === (int) $option['id'] ? 'selected' : '' ?>><?= e($option['faculty_name']) ?></option><?php endforeach; ?></select></div>
+                    <div><label class="form-label">Programme</label><select name="program_id" class="form-select" data-program-filter><option value="">All programmes</option><?php foreach ($recordProgramOptions as $option): ?><option value="<?= (int) $option['id'] ?>" data-faculty-id="<?= (int) $option['faculty_id'] ?>" <?= $gpaHistoryFilters['program_id'] === (int) $option['id'] ? 'selected' : '' ?>><?= e($option['program_name']) ?></option><?php endforeach; ?></select></div>
+                    <div><label class="form-label">Session</label><select name="session_id" class="form-select"><option value="">All sessions</option><?php foreach ($recordSessionOptions as $option): ?><option value="<?= (int) $option['id'] ?>" <?= $gpaHistoryFilters['session_id'] === (int) $option['id'] ? 'selected' : '' ?>><?= e($option['session_label']) ?></option><?php endforeach; ?></select></div>
+                    <div><label class="form-label">Semester</label><select name="semester_no" class="form-select"><option value="">All semesters</option><?php foreach ($recordSemesterOptions as $option): ?><option value="<?= (int) $option['semester_no'] ?>" <?= $gpaHistoryFilters['semester_no'] === (int) $option['semester_no'] ? 'selected' : '' ?>>Semester <?= (int) $option['semester_no'] ?></option><?php endforeach; ?></select></div>
+                    <div class="records-filter-actions"><button class="btn btn-primary" name="view_records" value="1">View Records</button><a class="btn btn-light" href="<?= e($sectionUrl('gpa-history')) ?>">Reset</a></div>
                 </div>
-            </div>
+            </form>
+            <?php endif; ?>
+            <?php if (!$isAdmin || $gpaHistoryRequested): ?>
             <div class="table-responsive">
                 <table class="table modern-table align-middle gpa-history-table">
-                    <thead><tr><th>Student</th><th>Semester</th><th>GPA</th><th>CGPA</th><th>Failures</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th>Student</th><th>Programme / faculty</th><th>Semester</th><th>GPA</th><th>CGPA</th><th>Failures</th><th class="table-actions">Actions</th></tr></thead>
                     <tbody>
-                    <?php foreach ($records as $record): ?>
+                    <?php foreach ($recordsForDisplay as $record): ?>
                         <tr>
                             <td><strong><?= e($record['name']) ?></strong><small><?= e($record['matric_no']) ?></small></td>
-                            <td><?= e($record['session_label']) ?> · Sem <?= (int) $record['semester_no'] ?></td>
-                            <td><?= number_format((float) $record['gpa'], 2) ?></td>
-                            <td><?= number_format((float) $record['cgpa'], 2) ?></td>
-                            <td><?= (int) $record['failed_courses'] ?></td>
-                            <td class="text-end">
+                            <td><?= e($record['programme']) ?><small><?= e($record['faculty']) ?></small></td>
+                            <td><?= e($record['session_label']) ?><small>Semester <?= (int) $record['semester_no'] ?></small></td>
+                            <td><?= gpa_health_markup((float) $record['gpa'], 'Semester GPA') ?></td>
+                            <td><?= gpa_health_markup((float) $record['cgpa'], 'CGPA') ?></td>
+                            <td class="table-number"><?= (int) $record['failed_courses'] ?></td>
+                            <td class="table-actions">
                                 <div class="action-group">
                                 <?php if (current_user()['role'] === 'Admin'): ?>
                                     <a class="btn btn-sm btn-edit" href="<?= e($sectionUrl('add-records')) ?>&amp;edit=<?= (int) $record['id'] ?>">Edit</a>
@@ -604,15 +702,17 @@ include __DIR__ . '/../includes/header.php';
                     </tbody>
                 </table>
             </div>
+            <?php endif; ?>
         </div>
     </div>
     <?php endif; ?>
 </div>
 <?php endif; ?>
 
-<?php if (!$isAdmin || in_array($recordSection, ['course-grades', 'add-records'], true)): ?>
+<?php if ($isAdmin && in_array($recordSection, ['course-grades', 'add-records'], true)): ?>
 <div class="row g-4 mt-1" id="course-grades">
-    <div class="<?= $isAdmin && $recordSection === 'add-records' ? 'col-12 col-xl-7' : 'col-xl-4' ?>">
+    <?php if ($isAdmin): ?>
+    <div class="col-12 course-grade-entry-column">
         <div class="glass-card course-grade-panel">
             <h3><?= $gradeEdit ? 'Update Course Grade' : 'Add Course Grade' ?></h3>
             <?php if (current_user()['role'] === 'Admin'): ?>
@@ -624,26 +724,72 @@ include __DIR__ . '/../includes/header.php';
                         <input type="file" name="course_csv" class="form-control" accept=".csv" required>
                         <button class="btn btn-add">Preview import</button>
                     </div>
-                    <small>Columns: matric_no, semester_no, course_code, course_name, credits, grade. Letter grades map to 0.00–4.00. <a href="/Ahmad/templates/course_grades_template.csv" download>Download template</a></small>
+                    <small>Columns: matric_no, session, semester_no, course_code, course_name, credits, grade. Letter grades map to 0.00–4.00. <a href="/Ahmad/templates/course_grades_template.csv" download>Download template</a></small>
                 </form>
                 <form method="post" class="course-grade-form">
                     <?= csrf_field() ?>
                     <input type="hidden" name="form_type" value="grade">
                     <input type="hidden" name="grade_id" value="<?= e((string) ($gradeEdit['id'] ?? 0)) ?>">
-                    <div class="col-12">
+                    <div class="col-12 semester-result-field">
                         <label class="form-label">Semester Result</label>
-                        <select name="semester_result_id" class="form-select" required>
-                            <?php foreach ($records as $record): ?>
-                                <option value="<?= (int) $record['id'] ?>" <?= (int) ($gradeEdit['semester_result_id'] ?? 0) === (int) $record['id'] ? 'selected' : '' ?>>
+                        <div class="semester-result-picker" data-semester-result-picker>
+                            <div class="semester-result-filters">
+                                <div class="semester-result-search">
+                                    <label class="form-label" for="semesterResultSearch">Find student</label>
+                                    <input id="semesterResultSearch" type="search" class="form-control" placeholder="Name or matric number" autocomplete="off" value="<?= e($editingSemesterResult ? $editingSemesterResult['name'] . ' ' . $editingSemesterResult['matric_no'] : '') ?>" data-result-search>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="semesterResultFaculty">Faculty</label>
+                                    <select id="semesterResultFaculty" class="form-select" data-result-faculty>
+                                        <option value="">All faculties</option>
+                                        <?php foreach ($semesterResultFaculties as $facultyOption): ?>
+                                            <option value="<?= e($facultyOption) ?>" <?= ($editingSemesterResult['faculty'] ?? '') === $facultyOption ? 'selected' : '' ?>><?= e($facultyOption) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="semesterResultProgramme">Programme</label>
+                                    <select id="semesterResultProgramme" class="form-select" data-result-programme>
+                                        <option value="">All programmes</option>
+                                        <?php foreach ($semesterResultProgrammes as $programmeOption): ?>
+                                            <option value="<?= e($programmeOption) ?>" <?= ($editingSemesterResult['programme'] ?? '') === $programmeOption ? 'selected' : '' ?>><?= e($programmeOption) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="semesterResultSession">Session</label>
+                                    <select id="semesterResultSession" class="form-select" data-result-session>
+                                        <option value="">All sessions</option>
+                                        <?php foreach ($semesterResultSessions as $sessionOption): ?>
+                                            <option value="<?= e($sessionOption) ?>" <?= ($editingSemesterResult['session_label'] ?? '') === $sessionOption ? 'selected' : '' ?>><?= e($sessionOption) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="semesterResultSemester">Semester</label>
+                                    <select id="semesterResultSemester" class="form-select" data-result-semester>
+                                        <option value="">All semesters</option>
+                                        <?php foreach ($semesterResultNumbers as $semesterOption): ?>
+                                            <option value="<?= (int) $semesterOption ?>" <?= (int) ($editingSemesterResult['semester_no'] ?? 0) === $semesterOption && $editingSemesterResult ? 'selected' : '' ?>>Semester <?= (int) $semesterOption ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <select name="semester_result_id" class="form-select" required data-result-options>
+                                <option value=""><?= $editingSemesterResult ? 'Choose the semester result' : 'Select a student and academic term first' ?></option>
+                            <?php foreach ($semesterResultsForSelect as $record): ?>
+                                <option value="<?= (int) $record['id'] ?>" data-search="<?= e(strtolower($record['name'] . ' ' . $record['matric_no'])) ?>" data-faculty="<?= e($record['faculty'] ?? '') ?>" data-programme="<?= e($record['programme'] ?? '') ?>" data-session="<?= e($record['session_label']) ?>" data-semester="<?= (int) $record['semester_no'] ?>" <?= (int) ($gradeEdit['semester_result_id'] ?? 0) === (int) $record['id'] ? 'selected' : '' ?>>
                                     <?= e($record['name']) ?> · Sem <?= (int) $record['semester_no'] ?> (<?= e($record['session_label']) ?>)
                                 </option>
                             <?php endforeach; ?>
-                        </select>
+                            </select>
+                            <small class="semester-result-count" data-result-count aria-live="polite"><?= $editingSemesterResult ? '1 matching semester result' : 'Search or choose filters to see matching semester results.' ?></small>
+                        </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="catalogCourseSelector">Course Catalogue</label>
+                        <label class="form-label" for="catalogCourseSelector">Course</label>
                         <select id="catalogCourseSelector" class="form-select">
-                            <option value="">Select a catalogue course or enter details below</option>
+                            <option value="">Select a course or enter details below</option>
                             <?php foreach ($catalogCourses as $catalogCourse): ?>
                                 <option value="<?= e($catalogCourse['course_code']) ?>" data-course-name="<?= e($catalogCourse['course_name']) ?>" data-credit-hours="<?= (int) $catalogCourse['credit_hours'] ?>" <?= ($gradeEdit['course_code'] ?? '') === $catalogCourse['course_code'] ? 'selected' : '' ?>><?= e($catalogCourse['course_code']) ?> · <?= e($catalogCourse['course_name']) ?></option>
                             <?php endforeach; ?>
@@ -671,7 +817,7 @@ include __DIR__ . '/../includes/header.php';
                         </select>
                     </div>
                     <div class="col-12 d-grid">
-                        <button class="btn btn-primary btn-update"><span class="btn-glyph"><?= $gradeEdit ? 'U' : '+' ?></span><?= $gradeEdit ? 'Update Grade' : 'Add Course Grade' ?></button>
+                        <button class="btn btn-primary btn-update"><?= $gradeEdit ? 'Update Grade' : 'Add Course Grade' ?></button>
                         <?php if ($gradeEdit): ?>
                             <a href="<?= e($sectionUrl('course-grades')) ?>" class="btn btn-light mt-2">Cancel Edit</a>
                         <?php endif; ?>
@@ -685,25 +831,38 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </div>
     </div>
+    <?php endif; ?>
     <?php if (!$isAdmin || $recordSection === 'course-grades'): ?>
-    <div class="col-xl-8">
+    <div class="<?= $isAdmin ? 'col-12 course-catalogue-column' : 'col-12' ?>">
         <div class="glass-card table-card">
-            <div class="section-heading">
-                <div>
-                    <h3>Course Grade Records</h3>
+            <?php if ($isAdmin): ?>
+            <form method="get" class="records-history-filters">
+                <input type="hidden" name="section" value="course-grades">
+                <div class="records-filter-grid">
+                    <div><label class="form-label" for="catalogueFacultyFilter">Faculty</label><select id="catalogueFacultyFilter" name="faculty_id" class="form-select"><option value="">All faculties</option><?php foreach ($recordFacultyOptions as $option): ?><option value="<?= (int) $option['id'] ?>" <?= $managedFacultyId === (int) $option['id'] ? 'selected' : '' ?>><?= e($option['faculty_name']) ?></option><?php endforeach; ?></select></div>
+                    <div><label class="form-label" for="catalogueProgramFilter">Programme</label><select id="catalogueProgramFilter" name="program_id" class="form-select" data-program-filter><option value="">All programmes</option><?php foreach ($recordProgramOptions as $option): ?><option value="<?= (int) $option['id'] ?>" data-faculty-id="<?= (int) $option['faculty_id'] ?>" <?= $managedProgramId === (int) $option['id'] ? 'selected' : '' ?>><?= e($option['program_name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="records-filter-actions"><button class="btn btn-primary">Apply</button><a class="btn btn-light" href="<?= e($sectionUrl('course-grades')) ?>">Reset</a></div>
                 </div>
-            </div>
+            </form>
+            <div class="table-responsive"><table class="table modern-table align-middle course-grade-table"><thead><tr><th>Course code</th><th>Course name</th><th>Faculty</th><th>Programme</th><th>Credits</th><th>Status</th></tr></thead><tbody>
+            <?php foreach ($managedCourseRows as $course): ?>
+                <tr><td><strong><?= e($course['course_code']) ?></strong></td><td><?= e($course['course_name']) ?></td><td><?= e($course['normalized_faculty'] ?? 'Not assigned') ?></td><td><?= e($course['normalized_programme'] ?? $course['programme'] ?? 'Not assigned') ?></td><td class="table-number"><?= (int) $course['credit_hours'] ?></td><td class="course-status-text"><?= e($course['status']) ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table></div>
+            <?php else: ?>
             <div class="table-responsive">
                 <table class="table modern-table align-middle course-grade-table">
-                    <thead><tr><th>Student</th><th>Course</th><th>Semester</th><th>Grade</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th>Student</th><th>Programme / faculty</th><th>Course</th><th>Semester</th><th>Grade</th><th>Grade point</th><th class="table-actions">Actions</th></tr></thead>
                     <tbody>
                     <?php foreach ($gradeRows as $grade): ?>
                         <tr>
                             <td><strong><?= e($grade['name']) ?></strong><small><?= e($grade['matric_no']) ?></small></td>
+                            <td><?= e($grade['programme']) ?><small><?= e($grade['faculty']) ?></small></td>
                             <td><strong><?= e($grade['course_code']) ?></strong><small><?= e($grade['course_name']) ?> · <?= (int) $grade['credit_hours'] ?> credits</small></td>
-                            <td><?= e($grade['session_label']) ?> · Sem <?= (int) $grade['semester_no'] ?></td>
-                            <td><?= e($grade['grade']) ?></td>
-                            <td class="text-end">
+                            <td><?= e($grade['session_label']) ?><small>Semester <?= (int) $grade['semester_no'] ?></small></td>
+                            <td class="table-center academic-grade-cell"><span class="academic-grade-value"><?= e($grade['grade']) ?></span></td>
+                            <td class="table-number"><?= number_format((float) $grade['grade_point'], 2) ?></td>
+                            <td class="table-actions">
                                 <?php if (current_user()['role'] === 'Admin'): ?>
                                     <div class="action-group">
                                         <a class="btn btn-sm btn-edit" href="<?= e($sectionUrl('course-grades')) ?>&amp;edit_grade=<?= (int) $grade['id'] ?>">Edit</a>
@@ -718,6 +877,7 @@ include __DIR__ . '/../includes/header.php';
                     </tbody>
                 </table>
             </div>
+            <?php endif; ?>
         </div>
     </div>
     <?php endif; ?>

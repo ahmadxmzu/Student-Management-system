@@ -1,0 +1,13 @@
+matric_no,session,semester_no,course_code,course_name,credits,grade
+AI2600999,2023/2024-1,1,CSE101,Introduction to Computing,3,A-
+AI2600999,2023/2024-1,1,CSE102,Programming Fundamentals,3,B+
+AI2600999,2023/2024-1,1,CSE103,Discrete Mathematics,3,B
+AI2600999,2023/2024-1,1,CSE104,Computer Systems,3,B
+AI2600999,2023/2024-2,2,CSE201,Data Structures,3,B+
+AI2600999,2023/2024-2,2,CSE202,Database Systems,3,B
+AI2600999,2023/2024-2,2,CSE203,Operating Systems,3,B-
+AI2600999,2023/2024-2,2,CSE204,Web Development,3,B
+AI2600999,2024/2025-1,3,CSE301,Algorithms,3,B
+AI2600999,2024/2025-1,3,CSE302,Computer Networks,3,B-
+AI2600999,2024/2025-1,3,CSE303,Software Engineering,3,C+
+AI2600999,2024/2025-1,3,CSE304,Human Computer Interaction,3,B-

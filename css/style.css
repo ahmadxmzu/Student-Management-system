@@ -12,15 +12,6 @@
     --shadow: 0 14px 36px rgba(15, 23, 42, 0.075);
 }
 
-[data-theme="dark"] {
-    --ink: #f8fafc;
-    --muted: #94a3b8;
-    --surface: rgba(15, 23, 42, 0.78);
-    --line: rgba(148, 163, 184, 0.18);
-    --bg: #07111f;
-    color-scheme: dark;
-}
-
 * { box-sizing: border-box; }
 
 body {
@@ -237,14 +228,6 @@ a { text-decoration: none; }
     background: currentColor;
     box-shadow: 0 5px 0 currentColor, 0 10px 0 currentColor;
 }
-.plain-icon-theme::before {
-    width: 15px;
-    height: 15px;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    box-shadow: inset -5px -2px 0 rgba(139,30,45,.22);
-}
-
 .sidebar-search {
     margin-bottom: 14px;
 }
@@ -578,7 +561,6 @@ a { text-decoration: none; }
     background-color: rgba(255,255,255,.7);
     padding: .78rem .95rem;
 }
-[data-theme="dark"] .form-control, [data-theme="dark"] .form-select { background-color: rgba(15, 23, 42, .72); color: var(--ink); }
 
 .btn { border-radius: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-primary { color: #fff; background: linear-gradient(135deg, var(--primary), var(--secondary)); border: 0; box-shadow: 0 12px 24px rgba(139,30,45,.20); }
@@ -927,7 +909,6 @@ a { text-decoration: none; }
 .content-area > * {
     animation: floatIn .42s ease both;
 }
-[data-theme="dark"] .alert-item, [data-theme="dark"] .risk-student-card, [data-theme="dark"] .settings-row, [data-theme="dark"] .heat-row { background: rgba(15,23,42,.42); }
 
 .risk-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
 .status-badge .risk-dot { width: 7px; height: 7px; background: currentColor; filter: brightness(1.8); }
