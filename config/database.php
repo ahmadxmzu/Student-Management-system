@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/environment.php';
+
 /**
  * Central PDO connection for the Student Management System.
  * Update these values if your local XAMPP MySQL credentials differ.

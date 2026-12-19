@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/environment.php';
+
 $projectRoot = realpath(dirname(__DIR__));
 $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
 $detectedBasePath = null;
